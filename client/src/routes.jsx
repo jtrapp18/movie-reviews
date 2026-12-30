@@ -2,6 +2,7 @@
 import App from './App';
 import Home from './pages/Home';
 import About from './pages/About';
+import Grading from './pages/Grading';
 import Contact from './pages/Contact';
 import ErrorPage from './pages/ErrorPage';
 import Login from './pages/Login';
@@ -30,6 +31,10 @@ const routes = [
       {
         path: '/about',
         element: <About />,
+      },
+      {
+        path: '/grading',
+        element: <Grading />,
       },
       {
         path: '/contact',
