@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { MovieCard } from '@features/movies';
-import { getMovieRatings } from '@helper';
+import { getMovieRatingState, getMovieRatings } from '@helper';
 import { MediaCardGrid, MediaCardCell } from '@styles';
 
 const MoviesGrid = ({ movies, onMovieClick }) => {
@@ -25,14 +25,8 @@ const MoviesGrid = ({ movies, onMovieClick }) => {
   return (
     <MediaCardGrid>
       {movies.map((movie) => {
-        const movieData = ratingsMap[movie.externalId];
-        const rating = movieData?.rating ?? null;
-        const hasReview = Boolean(movieData);
-        const localId = movieData?.local_id;
-
-        // If we have a local ID, use it for navigation
-        // Otherwise, keep the external ID for creating new movies
-        const movieWithCorrectId = localId ? { ...movie, id: localId } : movie;
+        const { rating, hasReview, isPersisted, movieWithCorrectId } =
+          getMovieRatingState(movie, ratingsMap);
 
         return (
           <MediaCardCell key={movie.externalId || movie.id}>
@@ -40,6 +34,7 @@ const MoviesGrid = ({ movies, onMovieClick }) => {
               movie={movieWithCorrectId}
               rating={rating}
               hasReview={hasReview}
+              isPersisted={isPersisted}
               fillGridCell
               onMovieClick={onMovieClick}
             />

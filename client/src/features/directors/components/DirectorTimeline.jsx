@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { MovieCard } from '@features/movies';
-import { getMovieRatings } from '@helper';
+import { getMovieRatingState, getMovieRatings } from '@helper';
 
 const TimelineContainer = styled.div`
   position: relative;
@@ -121,15 +121,8 @@ function DirectorTimeline({ movies }) {
             ? `${movie.overview.slice(0, 180)}…`
             : movie.overview || 'No synopsis available.';
 
-        const movieData = movie.externalId
-          ? ratingsMap[movie.externalId]
-          : movie.id
-            ? ratingsMap[movie.id]
-            : undefined;
-        const rating = movieData?.rating ?? null;
-        const hasReview = Boolean(movieData);
-        const localId = movieData?.local_id;
-        const movieWithCorrectId = localId ? { ...movie, id: localId } : movie;
+        const { rating, hasReview, isPersisted, movieWithCorrectId } =
+          getMovieRatingState(movie, ratingsMap);
 
         return (
           <TimelineItem key={movieWithCorrectId.id || movie.externalId || idx}>
@@ -142,6 +135,7 @@ function DirectorTimeline({ movies }) {
                 movie={movieWithCorrectId}
                 rating={rating}
                 hasReview={hasReview}
+                isPersisted={isPersisted}
               />
               <MovieInfo>
                 <MovieTitle>{movie.title}</MovieTitle>

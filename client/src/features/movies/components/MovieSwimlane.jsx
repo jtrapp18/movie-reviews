@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import styled from 'styled-components';
 import { MovieCard } from '@features/movies';
-import { getMovieRatings } from '@helper';
+import { getMovieRatingState, getMovieRatings } from '@helper';
 
 const SwimlaneContainer = styled.div`
   margin-bottom: 40px;
@@ -67,13 +67,8 @@ const MovieSwimlane = ({ genre, movies, onMovieClick }) => {
       <SwimlaneHeader>{genre.name}</SwimlaneHeader>
       <MoviesContainer>
         {movies.map((movie) => {
-          const movieData = movie.externalId
-            ? ratingsMap[movie.externalId]
-            : ratingsMap[movie.id];
-          const rating = movieData?.rating ?? null;
-          const hasReview = Boolean(movieData);
-          const localId = movieData?.local_id;
-          const movieWithCorrectId = localId ? { ...movie, id: localId } : movie;
+          const { rating, hasReview, isPersisted, movieWithCorrectId } =
+            getMovieRatingState(movie, ratingsMap);
 
           return (
             <MovieCardWrapper key={movie.externalId || movie.id}>
@@ -81,6 +76,7 @@ const MovieSwimlane = ({ genre, movies, onMovieClick }) => {
                 movie={movieWithCorrectId}
                 rating={rating}
                 hasReview={hasReview}
+                isPersisted={isPersisted}
                 onMovieClick={
                   onMovieClick ? () => onMovieClick(movieWithCorrectId) : undefined
                 }
