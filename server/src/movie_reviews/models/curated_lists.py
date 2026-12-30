@@ -1,8 +1,22 @@
-from sqlalchemy import CheckConstraint, Column, Integer, String, Text, UniqueConstraint
+from datetime import date
+
+from sqlalchemy import (
+    CheckConstraint,
+    Column,
+    Date,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.orm import validates
 
 from movie_reviews.config import db
-from movie_reviews.utils import validate_optional_string, validate_required_string
+from movie_reviews.utils import (
+    validate_date_or_yyyy_mm_dd,
+    validate_optional_string,
+    validate_required_string,
+)
 
 
 class CuratedList(db.Model):
@@ -16,6 +30,7 @@ class CuratedList(db.Model):
         db.ForeignKey("directors.id", ondelete="SET NULL"),
         nullable=True,
     )
+    date_added = Column(Date, default=date.today, nullable=False)
 
     subject_director = db.relationship(
         "Director",
@@ -41,6 +56,10 @@ class CuratedList(db.Model):
     def validate_description(self, key, value):
         return validate_optional_string(value, "Description")
 
+    @validates("date_added")
+    def validate_date_added(self, key, value):
+        return validate_date_or_yyyy_mm_dd(value, "date_added")
+
     def to_payload(self):
         subject = self.subject_director
         return {
@@ -48,6 +67,7 @@ class CuratedList(db.Model):
             "title": self.title,
             "description": self.description,
             "director_id": self.director_id,
+            "date_added": self.date_added.isoformat() if self.date_added else None,
             "director": (
                 {
                     "id": subject.id,
