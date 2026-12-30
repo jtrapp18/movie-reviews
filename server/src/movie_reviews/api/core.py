@@ -13,9 +13,10 @@ from flask_restful import Resource
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
+from movie_reviews.api.lists import _list_query
 from movie_reviews.config import db
 from movie_reviews.logging import logger
-from movie_reviews.models import Director, Movie, Review, ReviewLike, Tag
+from movie_reviews.models import CuratedList, Director, Movie, Review, ReviewLike, Tag
 
 FALLBACK_POSTER_URL = "https://placehold.co/500x750?text=No+Poster"
 FALLBACK_DIRECTOR_PHOTO_URL = "https://placehold.co/500x750?text=No+Photo"
@@ -1211,6 +1212,7 @@ class UnifiedSearch(Resource):
                 "movies": [],
                 "articles": [],
                 "directors": [],
+                "lists": [],
                 "totalResults": 0,
             }, 200
 
@@ -1269,11 +1271,30 @@ class UnifiedSearch(Resource):
         articles_data = [article.to_dict() for article in article_results]
         directors_data = [director.to_dict() for director in director_results]
 
+        list_results = (
+            _list_query()
+            .filter(
+                db.or_(
+                    CuratedList.title.ilike(search_pattern),
+                    CuratedList.description.ilike(search_pattern),
+                )
+            )
+            .limit(25)
+            .all()
+        )
+        lists_data = [curated_list.to_payload() for curated_list in list_results]
+
         return {
             "movies": movies_data,
             "articles": articles_data,
             "directors": directors_data,
-            "totalResults": len(movies_data) + len(articles_data) + len(directors_data),
+            "lists": lists_data,
+            "totalResults": (
+                len(movies_data)
+                + len(articles_data)
+                + len(directors_data)
+                + len(lists_data)
+            ),
         }, 200
 
 

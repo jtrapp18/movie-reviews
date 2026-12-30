@@ -175,6 +175,7 @@ export default function Home() {
       setShowMovies(movies);
       setShowArticles(articles);
       setShowDirectors(directors);
+      setShowLists(lists);
       setIsSearching(false);
       setSearchQuery('');
       setSearchInputValue('');
@@ -195,12 +196,14 @@ export default function Home() {
       setShowMovies(camelData.movies || []);
       setShowArticles(camelData.articles || []);
       setShowDirectors(camelData.directors || []);
+      setShowLists(camelData.lists || []);
     } catch (error) {
       console.error('Error searching:', error);
       // Fallback to showing all content on error
       setShowMovies(movies);
       setShowArticles(articles);
       setShowDirectors(directors);
+      setShowLists(lists);
     } finally {
       setIsSearching(false);
     }
@@ -221,7 +224,7 @@ export default function Home() {
         <SearchPageFrame
           title={null}
           subtitle={null}
-          searchPlaceholder="Search movies, reviews, articles, and tags..."
+          searchPlaceholder="Search movies, reviews, articles, lists, and tags..."
           onSearch={unifiedSearch}
           searchValue={searchInputValue}
           onSearchValueChange={(value) => {
@@ -267,12 +270,14 @@ export default function Home() {
                       movieCount={showMovies.length}
                       articleCount={showArticles.length}
                       directorCount={showDirectors.length}
+                      listCount={showLists.length}
                       isLoading={isSearching}
                       showNoResults={
                         !isSearching &&
                         showMovies.length === 0 &&
                         showArticles.length === 0 &&
-                        showDirectors.length === 0
+                        showDirectors.length === 0 &&
+                        showLists.length === 0
                       }
                     />
                   )}
@@ -342,7 +347,7 @@ export default function Home() {
                       ))}
                     </HomeListsGrid>
                   ) : (
-                    <p>No lists yet.</p>
+                    <p>{searchQuery ? 'No lists found.' : 'No lists yet.'}</p>
                   )}
                 </Section>
               </HomeMainColumn>
