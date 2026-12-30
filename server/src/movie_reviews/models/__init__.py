@@ -1,4 +1,5 @@
 from .comment_likes import CommentLike
+from .curated_lists import CuratedList, CuratedListItem
 from .directors import Director
 from .movies import Movie
 from .notification_reads import NotificationRead
@@ -21,4 +22,6 @@ __all__ = [
     "review_tags",
     "Director",
     "PasswordResetToken",
+    "CuratedList",
+    "CuratedListItem",
 ]
