@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { StyledContainer, Button } from '@styles';
 import { patchJSONToDb, snakeToCamel } from '@helper';
 import SEOHead from '@components/sections/SEOHead';
 import Loading from '@components/ui/Loading';
 import { DirectorBio, DirectorTimeline } from '@features/directors';
-import ListItems from '@features/lists/components/ListItems';
+import ListCard from '@features/lists/components/ListCard';
 import { useDirector } from '@features/directors/useDirector';
 import { useAdmin } from '@hooks/useAdmin';
 import BackdropUpload from '@components/forms/BackdropUpload';
@@ -26,6 +26,20 @@ const MoviesSection = styled.div`
 const MoviesHeader = styled.h2`
   margin-top: 0;
   margin-bottom: 1rem;
+`;
+
+const ListsSection = styled.div`
+  width: 100%;
+  padding: 16px 20px 20px;
+  border-top: 1px solid var(--border);
+  box-sizing: border-box;
+`;
+
+const ListGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  width: 100%;
 `;
 
 function Director() {
@@ -140,15 +154,16 @@ function Director() {
               <MoviesHeader>Movies by {director.name}</MoviesHeader>
               <DirectorTimeline movies={movies} />
             </MoviesSection>
-            {lists.map((list) => (
-              <MoviesSection key={list.id}>
-                <MoviesHeader>
-                  <Link to={`/lists/${list.id}`}>{list.title}</Link>
-                </MoviesHeader>
-                {list.description ? <p>{list.description}</p> : null}
-                <ListItems list={list} />
-              </MoviesSection>
-            ))}
+            {lists.length > 0 ? (
+              <ListsSection>
+                <MoviesHeader>Lists for {director.name}</MoviesHeader>
+                <ListGrid>
+                  {lists.map((list) => (
+                    <ListCard key={list.id} list={list} hideDirector onPanel />
+                  ))}
+                </ListGrid>
+              </ListsSection>
+            ) : null}
           </DirectorSection>
         )}
 

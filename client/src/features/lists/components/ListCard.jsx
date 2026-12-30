@@ -11,7 +11,10 @@ const Card = styled(Link)`
   width: 100%;
   padding: 1rem;
   border-radius: 10px;
-  background: var(--background-secondary);
+  background: ${({ $onPanel }) =>
+    $onPanel ? 'var(--background)' : 'var(--background-secondary)'};
+  border: ${({ $onPanel }) =>
+    $onPanel ? '1px solid var(--border)' : '1px solid transparent'};
   color: inherit;
   text-decoration: none;
   box-sizing: border-box;
@@ -88,20 +91,18 @@ function itemImage(item) {
   return item?.movie?.coverPhoto || item?.director?.coverPhoto || FALLBACK_IMAGE;
 }
 
-function ListCard({ list }) {
+function ListCard({ list, hideDirector = false, onPanel = false }) {
   const kind = listKind(list);
   const items = Array.isArray(list.items) ? list.items : [];
   const thumbs = items.slice(0, 5);
   const director = list.director;
+  const showDirector = Boolean(director?.name) && !hideDirector;
 
   return (
-    <Card to={`/lists/${list.id}`}>
-      {director?.name ? (
+    <Card to={`/lists/${list.id}`} $onPanel={onPanel}>
+      {showDirector ? (
         <DirectorRow>
-          <DirectorPhoto
-            src={director.coverPhoto || FALLBACK_IMAGE}
-            alt=""
-          />
+          <DirectorPhoto src={director.coverPhoto || FALLBACK_IMAGE} alt="" />
           <DirectorLabel>
             <Eyebrow>For</Eyebrow>
             <DirectorName>{director.name}</DirectorName>
