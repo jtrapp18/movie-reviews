@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getGradingContent,
   getGradingTiers,
-} from './gradingContentData';
+} from '@components/about/gradingContentData';
 
 describe('gradingContentData', () => {
   it('loads the grading system copy used by the page and modal', () => {

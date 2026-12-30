@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import About from './About';
+import About from '@pages/About';
 
 describe('About grading links', () => {
   it('sends the existing grading button to the full grading page', () => {

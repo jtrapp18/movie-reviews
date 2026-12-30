@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import Grading from './Grading';
+import Grading from '@pages/Grading';
 
 describe('Grading page', () => {
   it('renders the grading overview and the detailed-write-up placeholder', () => {

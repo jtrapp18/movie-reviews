@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import GradingModal from './GradingModal';
+import GradingModal from '@components/about/GradingModal';
 
 describe('GradingModal', () => {
   it('links to the full grading page and closes when that link is used', () => {
