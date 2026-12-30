@@ -16,6 +16,34 @@ const HeaderRow = styled.div`
   width: 100%;
 `;
 
+const DirectorBanner = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin: 0.35rem 0 0.6rem;
+  color: inherit;
+  text-decoration: none;
+`;
+
+const DirectorPhoto = styled.img`
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  object-fit: cover;
+`;
+
+const DirectorCopy = styled.span`
+  display: flex;
+  flex-direction: column;
+`;
+
+const Eyebrow = styled.span`
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--font-color-2);
+`;
+
 function ListDetail() {
   const { id } = useParams();
   const { isAdmin } = useAdmin();
@@ -70,9 +98,16 @@ function ListDetail() {
           <div>
             <h1>{list.title}</h1>
             {list.director?.name ? (
-              <p>
-                <Link to={`/directors/${list.director.id}`}>{list.director.name}</Link>
-              </p>
+              <DirectorBanner to={`/directors/${list.director.id}`}>
+                <DirectorPhoto
+                  src={list.director.coverPhoto || '/images/card-backdrop.jpeg'}
+                  alt=""
+                />
+                <DirectorCopy>
+                  <Eyebrow>For</Eyebrow>
+                  <strong>{list.director.name}</strong>
+                </DirectorCopy>
+              </DirectorBanner>
             ) : null}
             {list.description ? <p>{list.description}</p> : null}
           </div>

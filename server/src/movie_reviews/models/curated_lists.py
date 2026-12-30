@@ -49,7 +49,11 @@ class CuratedList(db.Model):
             "description": self.description,
             "director_id": self.director_id,
             "director": (
-                {"id": subject.id, "name": subject.name}
+                {
+                    "id": subject.id,
+                    "name": subject.name,
+                    "cover_photo": subject.cover_photo,
+                }
                 if subject is not None
                 else None
             ),
