@@ -548,6 +548,7 @@ export {
   invalidateRatingsCache,
   getIdFromExternalId,
   snakeToCamel,
+  camelToSnake,
   camelToProperCase,
   formattedTime,
   scrollToTop,
