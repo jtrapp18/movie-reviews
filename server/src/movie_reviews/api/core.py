@@ -15,10 +15,58 @@ from sqlalchemy.orm import joinedload
 
 from movie_reviews.config import db
 from movie_reviews.logging import logger
-from movie_reviews.models import Director, Movie, Review, ReviewLike, Tag
+from movie_reviews.models import Director, Movie, Review, ReviewLike, Tag, User
 
 FALLBACK_POSTER_URL = "https://placehold.co/500x750?text=No+Poster"
 FALLBACK_DIRECTOR_PHOTO_URL = "https://placehold.co/500x750?text=No+Photo"
+
+
+def _current_user_is_admin():
+    user_id = session.get("user_id")
+    if not user_id:
+        return False
+    user = User.query.get(user_id)
+    return bool(user is not None and user.is_admin)
+
+
+def _reviews_by_movie_id(movie_ids):
+    if not movie_ids:
+        return {}
+    reviews = Review.query.filter(
+        Review.movie_id.in_(movie_ids),
+        Review.content_type == "review",
+    ).all()
+    by_movie = {}
+    for review in reviews:
+        by_movie.setdefault(review.movie_id, review)
+    return by_movie
+
+
+def _ratings_entry(movie, review):
+    return {
+        "local_id": movie.id,
+        "rating": review.rating if review else None,
+        "has_review": review is not None,
+    }
+
+
+def _director_payload(director):
+    payload = director.to_dict()
+    if _current_user_is_admin():
+        return payload
+
+    movies = payload.get("movies") or []
+    movie_ids = [movie.get("id") for movie in movies if movie.get("id") is not None]
+    reviewed_ids = set()
+    if movie_ids:
+        reviewed_ids = {
+            movie_id
+            for (movie_id,) in db.session.query(Review.movie_id)
+            .filter(Review.movie_id.in_(movie_ids))
+            .all()
+        }
+    payload["movies"] = [movie for movie in movies if movie.get("id") in reviewed_ids]
+    return payload
 
 
 def _fetch_tmdb_director_for_movie(external_movie_id):
@@ -324,7 +372,10 @@ def _merge_tmdb_movie_results(*result_lists):
 
 class Movies(Resource):
     def get(self):
-        movies = [movie.to_dict() for movie in Movie.query.all()]
+        query = Movie.query
+        if not _current_user_is_admin():
+            query = query.filter(Movie.reviews.any())
+        movies = [movie.to_dict() for movie in query.all()]
         return movies, 200
 
     def post(self):
@@ -341,6 +392,9 @@ class Movies(Resource):
         release_date = data.get("release_date")
         external_id = data.get("external_id")
         if external_id:
+            existing = Movie.query.filter_by(external_id=external_id).first()
+            if existing:
+                return existing.to_dict(), 200
             earliest_release_date = _fetch_tmdb_earliest_release_date(external_id)
             if earliest_release_date:
                 release_date = earliest_release_date
@@ -405,6 +459,8 @@ class MovieById(Resource):
         if not movie:
             movie = Movie.query.filter_by(external_id=movie_id).first()
         if not movie:
+            return {"error": "Movie not found"}, 404
+        if not movie.reviews and not _current_user_is_admin():
             return {"error": "Movie not found"}, 404
         out = movie.to_dict()
         reviews_list = out.get("reviews") or []
@@ -845,7 +901,7 @@ class Directors(Resource):
     def get(self):
         """Return all directors, sorted by name."""
         directors = Director.query.order_by(Director.name.asc()).all()
-        return [director.to_dict() for director in directors], 200
+        return [_director_payload(director) for director in directors], 200
 
 
 class DirectorById(Resource):
@@ -855,7 +911,7 @@ class DirectorById(Resource):
         director = Director.query.get(director_id)
         if not director:
             return {"error": "Director not found"}, 404
-        out = director.to_dict()
+        out = _director_payload(director)
         elapsed_ms = (time.perf_counter() - start) * 1000
         log = logger.warning if elapsed_ms > 300 else logger.info
         log(
@@ -1063,21 +1119,15 @@ class MovieRatings(Resource):
             if not external_ids:
                 return {}, 200
 
-            # Single efficient query to get movies with ratings
-            movies_with_ratings = (
-                db.session.query(Movie.id, Movie.external_id, Review.rating)
-                .join(Review)
-                .filter(Movie.external_id.in_(external_ids))
-                .all()
-            )
+            movies = Movie.query.filter(Movie.external_id.in_(external_ids)).all()
+            reviews_by_movie = _reviews_by_movie_id([movie.id for movie in movies])
 
-            # Build response mapping external_id -> {local_id, rating}
+            # Build response mapping external_id -> {local_id, rating, has_review}
             ratings_map = {}
-            for movie in movies_with_ratings:
-                ratings_map[movie.external_id] = {
-                    "local_id": movie.id,
-                    "rating": movie.rating,
-                }
+            for movie in movies:
+                ratings_map[movie.external_id] = _ratings_entry(
+                    movie, reviews_by_movie.get(movie.id)
+                )
 
             return ratings_map, 200
 
@@ -1099,33 +1149,27 @@ class MovieRatingsBulk(Resource):
 
             # Handle local movies - direct ID lookup
             if local_ids:
-                local_movies_with_ratings = (
-                    db.session.query(Movie.id, Review.rating)
-                    .join(Review)
-                    .filter(Movie.id.in_(local_ids))
-                    .all()
+                local_movies = Movie.query.filter(Movie.id.in_(local_ids)).all()
+                reviews_by_movie = _reviews_by_movie_id(
+                    [movie.id for movie in local_movies]
                 )
-
-                for movie in local_movies_with_ratings:
-                    ratings_map[movie.id] = {
-                        "local_id": movie.id,
-                        "rating": movie.rating,
-                    }
+                for movie in local_movies:
+                    ratings_map[movie.id] = _ratings_entry(
+                        movie, reviews_by_movie.get(movie.id)
+                    )
 
             # Handle external movies - external ID to local ID lookup
             if external_ids:
-                external_movies_with_ratings = (
-                    db.session.query(Movie.id, Movie.external_id, Review.rating)
-                    .join(Review)
-                    .filter(Movie.external_id.in_(external_ids))
-                    .all()
+                external_movies = Movie.query.filter(
+                    Movie.external_id.in_(external_ids)
+                ).all()
+                reviews_by_movie = _reviews_by_movie_id(
+                    [movie.id for movie in external_movies]
                 )
-
-                for movie in external_movies_with_ratings:
-                    ratings_map[movie.external_id] = {
-                        "local_id": movie.id,
-                        "rating": movie.rating,
-                    }
+                for movie in external_movies:
+                    ratings_map[movie.external_id] = _ratings_entry(
+                        movie, reviews_by_movie.get(movie.id)
+                    )
 
             return ratings_map, 200
 

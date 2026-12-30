@@ -278,8 +278,8 @@ class Sitemap(Resource):
 
             from flask import Response
 
-            # Get all movies and articles
-            movies = Movie.query.all()
+            # Get published movies and articles
+            movies = Movie.query.filter(Movie.reviews.any()).all()
             articles = Review.query.filter_by(movie_id=None).all()
 
             # Create XML structure
