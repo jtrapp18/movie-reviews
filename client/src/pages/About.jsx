@@ -258,6 +258,15 @@ function About() {
           <Paragraphs text={aboutContent.aboutJames.closing} />
         </AboutSection>
 
+        <AboutSection title="The Grading System">
+          <p>
+            James grades films in tiers, from Magnum Opus to Unredeemable. Open the
+            overview from the button above, or read the full grading system on its own
+            page.
+          </p>
+          <ContactPageLink to="/grading">Read the full grading system</ContactPageLink>
+        </AboutSection>
+
         <AboutSection title="About This Website">
           <Paragraphs text={aboutContent.aboutWebsite.intro} />
 

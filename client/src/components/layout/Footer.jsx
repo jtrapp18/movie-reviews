@@ -116,6 +116,7 @@ const Footer = () => {
             <Link to="/search_movies">Search Movies</Link>
             <Link to="/directors">Directors</Link>
             <Link to="/about">About</Link>
+            <Link to="/grading">Grading</Link>
             <Link to="/contact">Contact</Link>
           </nav>
 
