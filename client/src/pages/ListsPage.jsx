@@ -40,7 +40,6 @@ function ListsPage() {
   const { isAdmin } = useAdmin();
   const [lists, setLists] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState('');
   const [kindFilter, setKindFilter] = useState(null);
 
   useEffect(() => {
@@ -56,18 +55,13 @@ function ListsPage() {
   }, []);
 
   const filteredLists = useMemo(() => {
-    const needle = searchQuery.trim().toLowerCase();
     return lists.filter((list) => {
       const kind = listKind(list);
       if (kindFilter === 'Movies' && kind !== 'movies') return false;
       if (kindFilter === 'Directors' && kind !== 'directors') return false;
-      if (!needle) return true;
-      const haystack = `${list.title || ''} ${list.description || ''} ${
-        list.director?.name || ''
-      }`.toLowerCase();
-      return haystack.includes(needle);
+      return true;
     });
-  }, [lists, searchQuery, kindFilter]);
+  }, [lists, kindFilter]);
 
   return (
     <>
@@ -79,10 +73,7 @@ function ListsPage() {
       <SearchPageFrame
         title={null}
         subtitle={null}
-        searchPlaceholder="Search lists by title or description..."
-        onSearch={(value) => setSearchQuery(value)}
-        searchValue={searchQuery}
-        onSearchValueChange={setSearchQuery}
+        showSearch={false}
         isLoading={loading}
         loadingText="Loading lists"
         showHeader={false}
@@ -122,7 +113,9 @@ function ListsPage() {
                 ))}
               </ListGrid>
             ) : (
-              <p>No lists match your search.</p>
+              <p>
+                {lists.length === 0 ? 'No lists yet.' : 'No lists match this filter.'}
+              </p>
             )}
           </ListsGridSection>
         </CardContainer>

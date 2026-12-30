@@ -5,44 +5,51 @@ import { StyledContainer, Button } from '@styles';
 import { getJSON } from '@helper';
 import { useAdmin } from '@hooks/useAdmin';
 import ListItems from '@features/lists/components/ListItems';
-import Loading from '@components/ui/Loading';
+import listKind from '@features/lists/listKind';
 import SEOHead from '@components/sections/SEOHead';
+import { CoverHeader } from '@features/reviews';
+import EntityDetailState from '@components/layout/EntityDetailState';
+import { DetailContentCard } from '@components/layout/detailPageStyles';
 
-const HeaderRow = styled.div`
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
+const DEFAULT_LIST_BACKDROP = '/images/default-article.jpeg';
+
+const ListBody = styled.div`
   width: 100%;
+  padding: 16px 20px 20px;
+  box-sizing: border-box;
 `;
 
-const DirectorBanner = styled(Link)`
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  margin: 0.35rem 0 0.6rem;
-  color: inherit;
-  text-decoration: none;
+const Description = styled.p`
+  margin: 0 0 1rem;
+  line-height: 1.5;
 `;
 
-const DirectorPhoto = styled.img`
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
-  object-fit: cover;
-`;
-
-const DirectorCopy = styled.span`
+const ActionsRow = styled.div`
   display: flex;
-  flex-direction: column;
+  justify-content: flex-end;
+  margin-bottom: 0.75rem;
 `;
 
-const Eyebrow = styled.span`
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--font-color-2);
-`;
+function directorBackdropUrl(director) {
+  if (!director?.id || !director.backdrop) return null;
+  return `/api/directors/${director.id}/backdrop/view?v=${encodeURIComponent(
+    director.backdrop
+  )}`;
+}
+
+function listCoverUrl(list) {
+  const directorCover = directorBackdropUrl(list?.director);
+  if (directorCover) return directorCover;
+
+  const items = Array.isArray(list?.items) ? list.items : [];
+  for (const item of items) {
+    if (item.movie?.backdrop) return item.movie.backdrop;
+    const itemDirectorCover = directorBackdropUrl(item.director);
+    if (itemDirectorCover) return itemDirectorCover;
+  }
+
+  return DEFAULT_LIST_BACKDROP;
+}
 
 function ListDetail() {
   const { id } = useParams();
@@ -70,56 +77,60 @@ function ListDetail() {
     };
   }, [id]);
 
-  if (loading) {
-    return (
-      <StyledContainer>
-        <Loading text="Loading list" size="large" />
-      </StyledContainer>
-    );
-  }
-
-  if (missing || !list) {
-    return (
-      <StyledContainer>
-        <h1>List not found</h1>
-      </StyledContainer>
-    );
-  }
+  const kind = listKind(list);
+  const directorName = list?.director?.name;
+  const subtitle = directorName
+    ? directorName
+    : kind === 'directors'
+      ? 'Directors'
+      : kind === 'movies'
+        ? 'Movies'
+        : null;
 
   return (
-    <>
-      <SEOHead
-        title={list.title}
-        description={list.description || list.title}
-        url={`/lists/${list.id}`}
-      />
-      <StyledContainer>
-        <HeaderRow>
-          <div>
-            <h1>{list.title}</h1>
-            {list.director?.name ? (
-              <DirectorBanner to={`/directors/${list.director.id}`}>
-                <DirectorPhoto
-                  src={list.director.coverPhoto || '/images/card-backdrop.jpeg'}
-                  alt=""
-                />
-                <DirectorCopy>
-                  <Eyebrow>For</Eyebrow>
-                  <strong>{list.director.name}</strong>
-                </DirectorCopy>
-              </DirectorBanner>
-            ) : null}
-            {list.description ? <p>{list.description}</p> : null}
-          </div>
-          {isAdmin && (
-            <Button as={Link} to={`/lists/${list.id}/edit`}>
-              Edit list
-            </Button>
-          )}
-        </HeaderRow>
-        <ListItems list={list} />
-      </StyledContainer>
-    </>
+    <EntityDetailState
+      loading={loading}
+      loadingText="Loading list"
+      missing={missing || (!loading && !list)}
+      missingMessage="List not found"
+    >
+      {list && (
+        <>
+          <SEOHead
+            title={list.title}
+            description={list.description || list.title}
+            image={listCoverUrl(list)}
+            url={`/lists/${list.id}`}
+          />
+          <StyledContainer>
+            <DetailContentCard>
+              <CoverHeader
+                imageUrl={listCoverUrl(list)}
+                pretitle="A James Trapp List"
+                title={list.title}
+                subtitle={subtitle}
+                subtitleLink={
+                  list.director?.id ? `/directors/${list.director.id}` : null
+                }
+              />
+              <ListBody>
+                {isAdmin && (
+                  <ActionsRow>
+                    <Button as={Link} to={`/lists/${list.id}/edit`}>
+                      Edit list
+                    </Button>
+                  </ActionsRow>
+                )}
+                {list.description ? (
+                  <Description>{list.description}</Description>
+                ) : null}
+                <ListItems list={list} />
+              </ListBody>
+            </DetailContentCard>
+          </StyledContainer>
+        </>
+      )}
+    </EntityDetailState>
   );
 }
 

@@ -53,6 +53,7 @@ class CuratedList(db.Model):
                     "id": subject.id,
                     "name": subject.name,
                     "cover_photo": subject.cover_photo,
+                    "backdrop": subject.backdrop,
                 }
                 if subject is not None
                 else None
@@ -130,6 +131,7 @@ def _movie_card(movie):
         "overview": movie.overview,
         "release_date": release_date.isoformat() if release_date else None,
         "cover_photo": movie.cover_photo,
+        "backdrop": movie.backdrop,
         "director_id": movie.director_id,
         "director": (
             {"id": director.id, "name": director.name} if director is not None else None
@@ -142,5 +144,6 @@ def _director_card(director):
         "id": director.id,
         "name": director.name,
         "cover_photo": director.cover_photo,
+        "backdrop": director.backdrop,
         "biography": director.biography,
     }
