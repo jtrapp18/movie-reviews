@@ -105,7 +105,7 @@ async function readError(response) {
 function ListForm({ listId = null }) {
   const navigate = useNavigate();
   const { isAdmin } = useAdmin();
-  const { movies = [], directors = [] } = useOutletContext() || {};
+  const { movies = [], directors = [], setLists, setPosts } = useOutletContext() || {};
   const isNew = listId == null;
 
   const [title, setTitle] = useState('');
@@ -227,6 +227,28 @@ function ListForm({ listId = null }) {
         throw new Error(await readError(response));
       }
       const saved = snakeToCamel(await response.json());
+      const listPost = { ...saved, kind: 'list' };
+      if (typeof setLists === 'function') {
+        setLists((prev) => {
+          const current = Array.isArray(prev) ? prev : [];
+          const without = current.filter((list) => list.id !== saved.id);
+          return [...without, saved];
+        });
+      }
+      if (typeof setPosts === 'function') {
+        setPosts((prev) => {
+          const current = Array.isArray(prev) ? prev : [];
+          const without = current.filter(
+            (post) => !(post.kind === 'list' && post.id === saved.id)
+          );
+          const next = isNew ? [listPost, ...without] : [...without, listPost];
+          return next.sort(
+            (a, b) =>
+              new Date(b.dateAdded || b.date_added || 0) -
+              new Date(a.dateAdded || a.date_added || 0)
+          );
+        });
+      }
       navigate(`/lists/${saved.id}/edit`);
     } catch (err) {
       setError(err.message || 'Could not save this list.');
@@ -249,6 +271,18 @@ function ListForm({ listId = null }) {
       });
       if (!response.ok) {
         throw new Error(await readError(response));
+      }
+      if (typeof setLists === 'function') {
+        setLists((prev) =>
+          Array.isArray(prev) ? prev.filter((list) => list.id !== listId) : prev
+        );
+      }
+      if (typeof setPosts === 'function') {
+        setPosts((prev) =>
+          Array.isArray(prev)
+            ? prev.filter((post) => !(post.kind === 'list' && post.id === listId))
+            : prev
+        );
       }
       navigate('/lists/new');
     } catch (err) {

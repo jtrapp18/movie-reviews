@@ -5,8 +5,14 @@ import { PostCard } from '@features/articles';
 import { formatDate } from '@utils/formatting';
 import { prefetchEntity } from '@features/cache/prefetchEntity';
 import { appendContinueReading, useContinueReading } from '@features/sidePanel';
-import { normalizePath, pathForPost } from './continueReadingPaths';
+import {
+  normalizePath,
+  pathForPost,
+  postFeedKey,
+  postKind,
+} from './continueReadingPaths';
 import { resolveMovieReviewCoverUrl } from '@utils/movieReviewBackdrop';
+import listCoverUrl from '@features/lists/listCoverUrl';
 
 const List = styled.div`
   display: flex;
@@ -33,8 +39,9 @@ function ContinueReadingList({ posts = [], limit = 5 }) {
     for (const entry of continueEntries) {
       const want = normalizePath(entry.path);
       const post = posts.find((p) => normalizePath(pathForPost(p)) === want);
-      if (post && !seen.has(post.id)) {
-        seen.add(post.id);
+      const key = postFeedKey(post);
+      if (post && key && !seen.has(key)) {
+        seen.add(key);
         ordered.push(post);
       }
       if (ordered.length >= limit) break;
@@ -46,11 +53,10 @@ function ContinueReadingList({ posts = [], limit = 5 }) {
   const handleCardClick = (post) => {
     const title = post.title || post.movie?.title || 'Untitled';
     const path = pathForPost(post);
-    const movieId = post.movieId ?? post.movie?.id;
     appendContinueReading({
       path,
       title,
-      kind: movieId != null && movieId !== '' ? 'movieReview' : 'article',
+      kind: postKind(post),
     });
     navigate(path);
   };
@@ -67,8 +73,8 @@ function ContinueReadingList({ posts = [], limit = 5 }) {
           color: 'var(--font-color-2)',
         }}
       >
-        Nothing here yet — open a review or article from the site and it will show up
-        here.
+        Nothing here yet — open a review, article, or list from the site and it will
+        show up here.
       </p>
     );
   }
@@ -78,14 +84,17 @@ function ContinueReadingList({ posts = [], limit = 5 }) {
       {items.map((post) => {
         const title = post.title || post.movie?.title || 'Untitled';
         const date = formatDate(post.dateAdded);
+        const kind = postKind(post);
+        const isMovieReview = kind === 'movieReview';
         const movieId = post.movieId ?? post.movie?.id;
-        const isMovieReview = movieId != null && movieId !== '';
         const description = isMovieReview
           ? post.movie?.overview?.trim() || 'No overview available'
           : stripHtml(post.description || '');
         let photo;
         if (isMovieReview) {
           photo = resolveMovieReviewCoverUrl({ review: post, movie: post.movie });
+        } else if (kind === 'list') {
+          photo = listCoverUrl(post);
         } else if (post.backdrop) {
           photo = `/api/articles/${post.id}/backdrop/view?v=${encodeURIComponent(post.backdrop)}`;
         } else {
@@ -96,7 +105,7 @@ function ContinueReadingList({ posts = [], limit = 5 }) {
 
         return (
           <PostCard
-            key={post.id}
+            key={postFeedKey(post)}
             size="compact"
             photo={photo}
             title={title}
@@ -109,6 +118,8 @@ function ContinueReadingList({ posts = [], limit = 5 }) {
             onMouseEnter={() => {
               if (isMovieReview) {
                 prefetchEntity('movieReview', 'movies', movieId);
+              } else if (kind === 'list') {
+                prefetchEntity('list', 'lists', post.id);
               } else {
                 prefetchEntity('article', 'articles', post.id);
               }

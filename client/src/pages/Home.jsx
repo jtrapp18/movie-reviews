@@ -269,7 +269,7 @@ export default function Home() {
                       </MotionWrapper>
                       <MotionWrapper index={4}>
                         <h3>
-                          <i>Latest movie reviews and articles</i>
+                          <i>Latest movie reviews, articles, and lists</i>
                         </h3>
                       </MotionWrapper>
                       <RecentPosts posts={posts} fillColumn />

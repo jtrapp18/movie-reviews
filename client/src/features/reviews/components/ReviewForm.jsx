@@ -243,7 +243,7 @@ const ReviewForm = ({
             setPosts((prev) =>
               Array.isArray(prev)
                 ? prev.map((post) =>
-                    post.id === camelCaseResult.id
+                    post.kind !== 'list' && post.id === camelCaseResult.id
                       ? { ...post, ...camelCaseResult }
                       : post
                   )
@@ -385,7 +385,9 @@ const ReviewForm = ({
                 setPosts((prev) =>
                   Array.isArray(prev)
                     ? prev.map((post) =>
-                        post.id === initObj?.id ? { ...post, backdrop: url } : post
+                        post.kind !== 'list' && post.id === initObj?.id
+                          ? { ...post, backdrop: url }
+                          : post
                       )
                     : prev
                 );
@@ -399,7 +401,9 @@ const ReviewForm = ({
                 setPosts((prev) =>
                   Array.isArray(prev)
                     ? prev.map((post) =>
-                        post.id === initObj?.id ? { ...post, backdrop: null } : post
+                        post.kind !== 'list' && post.id === initObj?.id
+                          ? { ...post, backdrop: null }
+                          : post
                       )
                     : prev
                 );

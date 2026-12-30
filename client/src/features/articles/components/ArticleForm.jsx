@@ -270,7 +270,9 @@ const ArticleForm = ({ initObj, setArticle }) => {
                   setPosts((prev) =>
                     Array.isArray(prev)
                       ? prev.map((p) =>
-                          p.id === articleId ? { ...p, backdrop: url } : p
+                          p.kind !== 'list' && p.id === articleId
+                            ? { ...p, backdrop: url }
+                            : p
                         )
                       : prev
                   );
@@ -298,7 +300,9 @@ const ArticleForm = ({ initObj, setArticle }) => {
                   setPosts((prev) =>
                     Array.isArray(prev)
                       ? prev.map((p) =>
-                          p.id === articleId ? { ...p, backdrop: null } : p
+                          p.kind !== 'list' && p.id === articleId
+                            ? { ...p, backdrop: null }
+                            : p
                         )
                       : prev
                   );

@@ -10,8 +10,7 @@ import SEOHead from '@components/sections/SEOHead';
 import { CoverHeader } from '@features/reviews';
 import EntityDetailState from '@components/layout/EntityDetailState';
 import { DetailContentCard } from '@components/layout/detailPageStyles';
-
-const DEFAULT_LIST_BACKDROP = '/images/default-article.jpeg';
+import listCoverUrl from '@features/lists/listCoverUrl';
 
 const ListBody = styled.div`
   width: 100%;
@@ -29,27 +28,6 @@ const ActionsRow = styled.div`
   justify-content: flex-end;
   margin-bottom: 0.75rem;
 `;
-
-function directorBackdropUrl(director) {
-  if (!director?.id || !director.backdrop) return null;
-  return `/api/directors/${director.id}/backdrop/view?v=${encodeURIComponent(
-    director.backdrop
-  )}`;
-}
-
-function listCoverUrl(list) {
-  const directorCover = directorBackdropUrl(list?.director);
-  if (directorCover) return directorCover;
-
-  const items = Array.isArray(list?.items) ? list.items : [];
-  for (const item of items) {
-    if (item.movie?.backdrop) return item.movie.backdrop;
-    const itemDirectorCover = directorBackdropUrl(item.director);
-    if (itemDirectorCover) return itemDirectorCover;
-  }
-
-  return DEFAULT_LIST_BACKDROP;
-}
 
 function ListDetail() {
   const { id } = useParams();
