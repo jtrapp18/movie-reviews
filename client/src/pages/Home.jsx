@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import { Movies } from '@features/movies';
 import { Articles, RecentPosts } from '@features/articles';
 import { Directors } from '@features/directors';
+import ListCard from '@features/lists/components/ListCard';
 import Section from '@components/layout/Section';
 import MotionWrapper from '@styles/MotionWrapper';
 import { CONTAINER_MAX_WIDTH } from '@styles';
@@ -101,6 +102,15 @@ const HomeMainColumn = styled.div`
   box-sizing: border-box;
 `;
 
+const HomeListsGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  width: 100%;
+  padding: 0 20px 8px;
+  box-sizing: border-box;
+`;
+
 const RecentPostsBlock = styled.div`
   flex: 1;
   min-width: 0;
@@ -133,7 +143,7 @@ const HomeBelowFold = styled.div`
 `;
 
 export default function Home() {
-  const { movies, articles, posts, directors } = useOutletContext();
+  const { movies, articles, posts, directors, lists } = useOutletContext();
 
   const [showMovies, setShowMovies] = useState([]);
   const [showArticles, setShowArticles] = useState([]);
@@ -141,6 +151,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchInputValue, setSearchInputValue] = useState('');
   const [showDirectors, setShowDirectors] = useState([]);
+  const [showLists, setShowLists] = useState([]);
 
   useEffect(() => {
     setShowMovies(movies ?? []);
@@ -153,6 +164,10 @@ export default function Home() {
   useEffect(() => {
     setShowDirectors(directors ?? []);
   }, [directors]);
+
+  useEffect(() => {
+    setShowLists(lists ?? []);
+  }, [lists]);
 
   const unifiedSearch = async (text) => {
     if (!text.trim()) {
@@ -311,6 +326,24 @@ export default function Home() {
                   showSearch={false}
                 >
                   <Articles showArticles={showArticles} enterSearch={unifiedSearch} />
+                </Section>
+
+                <Section
+                  title="Lists"
+                  titleTo="/lists"
+                  titleHint="Browse curated lists"
+                  subtitle={searchQuery ? '' : 'Curated movies and directors, in order'}
+                  showSearch={false}
+                >
+                  {showLists.length > 0 ? (
+                    <HomeListsGrid>
+                      {showLists.map((list) => (
+                        <ListCard key={list.id} list={list} />
+                      ))}
+                    </HomeListsGrid>
+                  ) : (
+                    <p>No lists yet.</p>
+                  )}
                 </Section>
               </HomeMainColumn>
             </HomeBelowFold>
