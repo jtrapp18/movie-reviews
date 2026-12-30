@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { StyledContainer, Button } from '@styles';
-import { patchJSONToDb } from '@helper';
+import { patchJSONToDb, snakeToCamel } from '@helper';
 import SEOHead from '@components/sections/SEOHead';
 import Loading from '@components/ui/Loading';
 import { DirectorBio, DirectorTimeline } from '@features/directors';
+import ListItems from '@features/lists/components/ListItems';
 import { useDirector } from '@features/directors/useDirector';
 import { useAdmin } from '@hooks/useAdmin';
 import BackdropUpload from '@components/forms/BackdropUpload';
@@ -31,6 +32,7 @@ function Director() {
   const { id } = useParams();
   const { director, loading, error, setDirector } = useDirector(id);
   const [movies, setMovies] = useState([]);
+  const [lists, setLists] = useState([]);
   const [isEditing, setIsEditing] = useState(false);
   const [bioDraft, setBioDraft] = useState('');
   const [saving, setSaving] = useState(false);
@@ -42,6 +44,22 @@ function Director() {
     setMovies(director.movies || []);
     setBioDraft(director.biography || '');
   }, [director]);
+
+  useEffect(() => {
+    if (!director?.id) return undefined;
+    let cancelled = false;
+    fetch(`/api/directors/${director.id}/lists`)
+      .then((response) => (response.ok ? response.json() : []))
+      .then((data) => {
+        if (!cancelled) setLists(snakeToCamel(Array.isArray(data) ? data : []));
+      })
+      .catch(() => {
+        if (!cancelled) setLists([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [director?.id]);
 
   if (loading) {
     return (
@@ -122,6 +140,15 @@ function Director() {
               <MoviesHeader>Movies by {director.name}</MoviesHeader>
               <DirectorTimeline movies={movies} />
             </MoviesSection>
+            {lists.map((list) => (
+              <MoviesSection key={list.id}>
+                <MoviesHeader>
+                  <Link to={`/lists/${list.id}`}>{list.title}</Link>
+                </MoviesHeader>
+                {list.description ? <p>{list.description}</p> : null}
+                <ListItems list={list} />
+              </MoviesSection>
+            ))}
           </DirectorSection>
         )}
 
