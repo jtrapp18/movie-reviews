@@ -1,11 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import styled from 'styled-components';
 import yaml from 'js-yaml';
 import aboutContentYaml from '@/data/aboutContent.yaml?raw';
 import AboutSection from '@components/sections/AboutSection';
 import { StaticPageShell, Button } from '@styles';
-import GradingModal from '@components/about/GradingModal';
 import HeroTextStack from '@components/sections/HeroTextStack';
 
 const aboutContent = yaml.load(aboutContentYaml);
@@ -143,9 +142,17 @@ const ContactPageLink = styled(Link)`
   }
 `;
 
+const GradingSystemLink = styled(Button).attrs({
+  as: Link,
+  type: undefined,
+})`
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+`;
+
 function About() {
   const { directors: contextDirectors = [] } = useOutletContext() || {};
-  const [isGradingOpen, setIsGradingOpen] = useState(false);
   const personalParas = splitParagraphs(aboutContent?.aboutJames?.personalStory);
   const personalLead = personalParas.slice(0, 2);
   const personalRemainder = personalParas.slice(2);
@@ -248,23 +255,14 @@ function About() {
 
           <p>{aboutContent?.aboutJames?.criticismLine}</p>
 
-          <Button
-            onClick={() => setIsGradingOpen(true)}
+          <GradingSystemLink
+            to="/grading"
             style={{ marginTop: '0.05rem', marginBottom: '0.9rem' }}
           >
             ★ View James&apos; Film Grading System
-          </Button>
+          </GradingSystemLink>
 
           <Paragraphs text={aboutContent.aboutJames.closing} />
-        </AboutSection>
-
-        <AboutSection title="The Grading System">
-          <p>
-            James grades films in tiers, from Magnum Opus to Unredeemable. Open the
-            overview from the button above, or read the full grading system on its own
-            page.
-          </p>
-          <ContactPageLink to="/grading">Read the full grading system</ContactPageLink>
         </AboutSection>
 
         <AboutSection title="About This Website">
@@ -324,8 +322,6 @@ function About() {
           ))}
         </AboutSection>
       </StaticPageShell>
-
-      <GradingModal isOpen={isGradingOpen} onClose={() => setIsGradingOpen(false)} />
     </>
   );
 }

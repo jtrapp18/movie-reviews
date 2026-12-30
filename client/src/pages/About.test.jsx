@@ -1,42 +1,24 @@
 import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import About from './About';
 
 describe('About grading links', () => {
-  it('keeps the grading overview button and links to the full grading page', () => {
+  it('sends the existing grading button to the full grading page', () => {
     render(
       <MemoryRouter>
         <About />
       </MemoryRouter>
     );
 
-    expect(
-      screen.getByRole('button', { name: "★ View James' Film Grading System" })
-    ).toBeTruthy();
-
-    const fullPageLink = screen.getByRole('link', {
-      name: 'Read the full grading system',
+    const gradingLink = screen.getByRole('link', {
+      name: "★ View James' Film Grading System",
     });
-    expect(fullPageLink.getAttribute('href')).toBe('/grading');
-  });
 
-  it('opens the grading modal from the overview button', () => {
-    render(
-      <MemoryRouter>
-        <About />
-      </MemoryRouter>
-    );
-
-    fireEvent.click(
-      screen.getByRole('button', { name: "★ View James' Film Grading System" })
-    );
-
+    expect(gradingLink.getAttribute('href')).toBe('/grading');
+    expect(screen.queryByRole('heading', { name: 'The Grading System' })).toBeNull();
     expect(
-      screen.getByRole('heading', { name: "James Trapp's Grading System in Tiers" })
-    ).toBeTruthy();
-    expect(
-      screen.getAllByRole('link', { name: 'Read the full grading system' }).length
-    ).toBeGreaterThan(1);
+      screen.queryByRole('link', { name: 'Read the full grading system' })
+    ).toBeNull();
   });
 });
