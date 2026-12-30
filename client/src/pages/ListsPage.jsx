@@ -33,14 +33,14 @@ const AddButtonContainer = styled.div`
   flex-wrap: wrap;
 `;
 
-const LIST_FILTERS = ['Movies', 'Directors'];
+const LIST_FILTERS = ['All', 'Movies', 'Directors'];
 
 function ListsPage() {
   const navigate = useNavigate();
   const { isAdmin } = useAdmin();
   const [lists, setLists] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [kindFilter, setKindFilter] = useState(null);
+  const [kindFilter, setKindFilter] = useState('All');
 
   useEffect(() => {
     let cancelled = false;
@@ -91,9 +91,7 @@ function ListsPage() {
             buttonLabels={LIST_FILTERS}
             showDivider={false}
             activeButton={kindFilter}
-            onButtonClick={(label) =>
-              setKindFilter((current) => (current === label ? null : label))
-            }
+            onButtonClick={(label) => setKindFilter(label)}
           />
         }
       >
