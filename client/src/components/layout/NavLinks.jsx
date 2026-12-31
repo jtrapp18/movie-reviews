@@ -59,6 +59,9 @@ function NavLinks({ handleClick, setIsMenuOpen }) {
         <StyledNavLink to="/directors" className="nav-link" onClick={handleClick}>
           Directors
         </StyledNavLink>
+        <StyledNavLink to="/lists" className="nav-link" onClick={handleClick}>
+          Lists
+        </StyledNavLink>
         <StyledNavLink to="/about" className="nav-link" onClick={handleClick}>
           About
         </StyledNavLink>

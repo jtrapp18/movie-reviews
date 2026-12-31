@@ -281,6 +281,8 @@ export default function SearchPageFrame({
    * Desktop: rendered inside the hero pill on the left. Mobile: stacked below the bar (same as before).
    */
   searchBarAccessory,
+  /** When false, the hero and filters stay and the search bar is omitted. */
+  showSearch = true,
   children,
 }) {
   const Container = wide ? PageContainer : SearchFrameShell;
@@ -310,6 +312,30 @@ export default function SearchPageFrame({
         <HeroSearchPrimaryBand $wide={wide} $heroImageUrl={heroBandBackgroundImage}>
           <HeroSearchBandInner $size={containerSize}>
             {heroForBand}
+            {showSearch ? (
+              <SearchRow>
+                <SearchRowCenter>
+                  <SearchBar
+                    enterSearch={onSearch}
+                    placeholder={searchPlaceholder}
+                    variant={searchBarVariant}
+                    value={searchValue}
+                    onValueChange={onSearchValueChange}
+                    accessory={searchBarAccessory}
+                  />
+                </SearchRowCenter>
+                {searchBarRightSlot ? (
+                  <SearchRowRight>{searchBarRightSlot}</SearchRowRight>
+                ) : null}
+              </SearchRow>
+            ) : null}
+            {heroBandFooter}
+          </HeroSearchBandInner>
+        </HeroSearchPrimaryBand>
+      ) : (
+        <>
+          {hero ? <HeroSlot>{hero}</HeroSlot> : null}
+          {showSearch ? (
             <SearchRow>
               <SearchRowCenter>
                 <SearchBar
@@ -325,27 +351,7 @@ export default function SearchPageFrame({
                 <SearchRowRight>{searchBarRightSlot}</SearchRowRight>
               ) : null}
             </SearchRow>
-            {heroBandFooter}
-          </HeroSearchBandInner>
-        </HeroSearchPrimaryBand>
-      ) : (
-        <>
-          {hero ? <HeroSlot>{hero}</HeroSlot> : null}
-          <SearchRow>
-            <SearchRowCenter>
-              <SearchBar
-                enterSearch={onSearch}
-                placeholder={searchPlaceholder}
-                variant={searchBarVariant}
-                value={searchValue}
-                onValueChange={onSearchValueChange}
-                accessory={searchBarAccessory}
-              />
-            </SearchRowCenter>
-            {searchBarRightSlot ? (
-              <SearchRowRight>{searchBarRightSlot}</SearchRowRight>
-            ) : null}
-          </SearchRow>
+          ) : null}
         </>
       )}
 

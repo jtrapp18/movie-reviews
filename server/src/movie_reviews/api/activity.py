@@ -1,10 +1,16 @@
-"""Public site activity: recent comments and review likes (global, not personalized)."""
+"""Public site activity: recent comments and likes (global, not personalized)."""
 
 from flask import request
 from flask_restful import Resource
 from sqlalchemy.orm import joinedload
 
-from movie_reviews.models import Review, ReviewComment, ReviewLike
+from movie_reviews.models import (
+    ListComment,
+    ListLike,
+    Review,
+    ReviewComment,
+    ReviewLike,
+)
 
 
 def _review_display_title(review):
@@ -26,6 +32,14 @@ def _review_target(review):
         "title": _review_display_title(review),
         "movie_id": mid,
         "path": path,
+    }
+
+
+def _list_target(curated_list):
+    return {
+        "list_id": curated_list.id,
+        "title": curated_list.title,
+        "path": f"/lists/{curated_list.id}",
     }
 
 
@@ -71,6 +85,28 @@ class ActivityFeed(Resource):
             .all()
         )
 
+        list_comment_opts = (
+            joinedload(ListComment.user),
+            joinedload(ListComment.curated_list),
+        )
+        list_comments = (
+            ListComment.query.options(*list_comment_opts)
+            .order_by(ListComment.created_at.desc())
+            .limit(fetch_n)
+            .all()
+        )
+
+        list_like_opts = (
+            joinedload(ListLike.user),
+            joinedload(ListLike.curated_list),
+        )
+        list_likes = (
+            ListLike.query.options(*list_like_opts)
+            .order_by(ListLike.created_at.desc())
+            .limit(fetch_n)
+            .all()
+        )
+
         events = []
 
         for c in comments:
@@ -103,6 +139,39 @@ class ActivityFeed(Resource):
                         "username": lk.user.username or "Someone",
                     },
                     "review": _review_target(lk.review),
+                }
+            )
+
+        for c in list_comments:
+            if not c.user or not c.curated_list:
+                continue
+            events.append(
+                {
+                    "type": "comment",
+                    "id": c.id,
+                    "occurred_at": c.created_at,
+                    "actor": {
+                        "id": c.user.id,
+                        "username": c.user.username or "Someone",
+                    },
+                    "list": _list_target(c.curated_list),
+                    "snippet": _snippet(c.body),
+                }
+            )
+
+        for lk in list_likes:
+            if not lk.user or not lk.curated_list:
+                continue
+            events.append(
+                {
+                    "type": "like",
+                    "id": lk.id,
+                    "occurred_at": lk.created_at,
+                    "actor": {
+                        "id": lk.user.id,
+                        "username": lk.user.username or "Someone",
+                    },
+                    "list": _list_target(lk.curated_list),
                 }
             )
 

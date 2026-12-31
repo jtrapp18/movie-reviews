@@ -16,6 +16,7 @@ function App() {
   const [articles, setArticles] = useState([]);
   const [posts, setPosts] = useState([]);
   const [directors, setDirectors] = useState([]);
+  const [lists, setLists] = useState([]);
   const [coreDataLoaded, setCoreDataLoaded] = useState(false);
 
   // Restore user from session so comments (and any other auth) work after refresh
@@ -40,21 +41,27 @@ function App() {
     const fetchReviews = async () => getJSON('reviews');
     const fetchArticles = async () => getJSON('articles');
     const fetchDirectors = async () => getJSON('directors');
+    const fetchLists = async () => getJSON('lists');
 
     const loadAll = async () => {
       try {
-        const [moviesData, reviewsData, articlesData, directorsData] =
+        const [moviesData, reviewsData, articlesData, directorsData, listsData] =
           await Promise.all([
             fetchMovies(),
             fetchReviews(),
             fetchArticles(),
             fetchDirectors(),
+            fetchLists(),
           ]);
 
         if (moviesData) setMovies(moviesData);
-        if (Array.isArray(reviewsData)) {
+        const reviewPosts = Array.isArray(reviewsData) ? reviewsData : [];
+        const listPosts = Array.isArray(listsData)
+          ? listsData.map((list) => ({ ...list, kind: 'list' }))
+          : [];
+        if (Array.isArray(reviewsData) || Array.isArray(listsData)) {
           setPosts(
-            [...reviewsData].sort(
+            [...reviewPosts, ...listPosts].sort(
               (a, b) =>
                 new Date(b.dateAdded || b.date_added || 0) -
                 new Date(a.dateAdded || a.date_added || 0)
@@ -64,6 +71,7 @@ function App() {
         if (articlesData != null)
           setArticles(Array.isArray(articlesData) ? articlesData : []);
         if (Array.isArray(directorsData)) setDirectors(directorsData);
+        if (Array.isArray(listsData)) setLists(listsData);
       } catch (err) {
         console.error('Error loading app data:', err);
       } finally {
@@ -90,6 +98,8 @@ function App() {
               setPosts,
               directors,
               setDirectors,
+              lists,
+              setLists,
               coreDataLoaded,
             }}
           />

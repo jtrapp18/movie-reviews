@@ -8,6 +8,9 @@ from sqlalchemy.orm import aliased
 from movie_reviews.config import db
 from movie_reviews.models import (
     CommentLike,
+    CuratedList,
+    ListComment,
+    ListCommentLike,
     NotificationRead,
     Review,
     ReviewComment,
@@ -42,6 +45,33 @@ def _replies_to_me(user_id):
     ]
 
 
+def _list_replies_to_me(user_id):
+    """Replies on list comments where I am the parent comment author."""
+    parent = aliased(ListComment)
+    rows = (
+        db.session.query(
+            ListComment.id,
+            ListComment.created_at,
+            ListComment.user_id,
+            ListComment.list_id,
+        )
+        .join(parent, ListComment.parent_comment_id == parent.id)
+        .filter(parent.user_id == user_id)
+        .filter(ListComment.user_id != user_id)
+        .all()
+    )
+    return [
+        {
+            "event_id": r[0],
+            "event_at": r[1],
+            "actor_id": r[2],
+            "list_id": r[3],
+            "event_type": "list_reply",
+        }
+        for r in rows
+    ]
+
+
 def _likes_on_my_comments(user_id):
     """Likes on comments I wrote. Returns list of (event_id, event_at, actor_id, review_id)."""
     rows = (
@@ -68,6 +98,32 @@ def _likes_on_my_comments(user_id):
     ]
 
 
+def _likes_on_my_list_comments(user_id):
+    """Likes on list comments I wrote."""
+    rows = (
+        db.session.query(
+            ListCommentLike.id,
+            ListCommentLike.created_at,
+            ListCommentLike.user_id,
+            ListComment.list_id,
+        )
+        .join(ListComment, ListCommentLike.comment_id == ListComment.id)
+        .filter(ListComment.user_id == user_id)
+        .filter(ListCommentLike.user_id != user_id)
+        .all()
+    )
+    return [
+        {
+            "event_id": r[0],
+            "event_at": r[1],
+            "actor_id": r[2],
+            "list_id": r[3],
+            "event_type": "list_comment_like",
+        }
+        for r in rows
+    ]
+
+
 class NotificationsList(Resource):
     """GET /api/notifications - paginated list for current user. Newest first."""
 
@@ -83,7 +139,9 @@ class NotificationsList(Resource):
 
         replies = _replies_to_me(user_id)
         likes = _likes_on_my_comments(user_id)
-        merged = replies + likes
+        list_replies = _list_replies_to_me(user_id)
+        list_likes = _likes_on_my_list_comments(user_id)
+        merged = replies + likes + list_replies + list_likes
         merged.sort(key=lambda x: x["event_at"], reverse=True)
 
         total = len(merged)
@@ -120,8 +178,10 @@ class NotificationsList(Resource):
             u.id: u.username for u in User.query.filter(User.id.in_(actor_ids)).all()
         }
 
-        review_ids = {p["review_id"] for p in page}
-        review_objs = Review.query.filter(Review.id.in_(review_ids)).all()
+        review_ids = {p["review_id"] for p in page if p.get("review_id") is not None}
+        review_objs = (
+            Review.query.filter(Review.id.in_(review_ids)).all() if review_ids else []
+        )
         review_titles = {}
         for r in review_objs:
             title = getattr(r, "title", None) or (
@@ -129,22 +189,43 @@ class NotificationsList(Resource):
             )
             review_titles[r.id] = title
 
+        list_ids = {p["list_id"] for p in page if p.get("list_id") is not None}
+        list_objs = (
+            CuratedList.query.filter(CuratedList.id.in_(list_ids)).all()
+            if list_ids
+            else []
+        )
+        list_titles = {
+            curated_list.id: curated_list.title for curated_list in list_objs
+        }
+
         items = []
         for p in page:
+            review_id = p.get("review_id")
+            list_id = p.get("list_id")
             items.append(
                 {
                     "event_type": p["event_type"],
                     "event_id": p["event_id"],
                     "event_at": p["event_at"].isoformat() if p["event_at"] else None,
-                    "review_id": p["review_id"],
-                    "review_title": review_titles.get(p["review_id"], ""),
+                    "review_id": review_id,
+                    "review_title": (
+                        review_titles.get(review_id, "") if review_id else ""
+                    ),
+                    "list_id": list_id,
+                    "list_title": list_titles.get(list_id, "") if list_id else "",
+                    "path": (
+                        f"/lists/{list_id}"
+                        if list_id
+                        else f"/articles/{review_id}" if review_id else "/"
+                    ),
                     "actor_id": p["actor_id"],
                     "actor_username": actors.get(p["actor_id"], ""),
                     "read": (p["event_type"], p["event_id"]) in read_set,
                 }
             )
 
-        event_types = ["reply", "comment_like"]
+        event_types = ["reply", "comment_like", "list_reply", "list_comment_like"]
         read_count = (
             NotificationRead.query.filter_by(user_id=user_id)
             .filter(NotificationRead.event_type.in_(event_types))
@@ -177,7 +258,11 @@ class NotificationsMarkRead(Resource):
         for ev in events:
             event_type = ev.get("event_type")
             event_id = ev.get("event_id")
-            if event_type not in ("reply", "comment_like") or event_id is None:
+            if (
+                event_type
+                not in ("reply", "comment_like", "list_reply", "list_comment_like")
+                or event_id is None
+            ):
                 continue
             existing = NotificationRead.query.filter_by(
                 user_id=user_id,

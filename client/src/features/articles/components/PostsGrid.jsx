@@ -6,8 +6,14 @@ import { Button } from '@styles';
 import { formatDate } from '@utils/formatting';
 import MotionWrapper from '@styles/MotionWrapper';
 import { prefetchEntity } from '@features/cache/prefetchEntity';
-import { appendContinueReading, pathForPost } from '@features/sidePanel';
+import {
+  appendContinueReading,
+  pathForPost,
+  postFeedKey,
+  postKind,
+} from '@features/sidePanel';
 import { resolveMovieReviewCoverUrl } from '@utils/movieReviewBackdrop';
+import listCoverUrl from '@features/lists/listCoverUrl';
 
 const GridContainer = styled.div`
   width: 100%;
@@ -29,6 +35,9 @@ const LoadMoreContainer = styled.div`
   margin-top: 16px;
 `;
 
+const stripHtml = (str) =>
+  typeof str === 'string' ? str.replace(/<[^>]+>/g, '') : str;
+
 const PostsGrid = ({ posts, initialCount = 5, fillColumn = false }) => {
   const navigate = useNavigate();
   const [visibleCount, setVisibleCount] = useState(initialCount);
@@ -49,11 +58,10 @@ const PostsGrid = ({ posts, initialCount = 5, fillColumn = false }) => {
   const handleCardClick = (post) => {
     const title = post.title || post.movie?.title || 'Untitled';
     const path = pathForPost(post);
-    const movieId = post.movieId ?? post.movie?.id;
     appendContinueReading({
       path,
       title,
-      kind: movieId != null && movieId !== '' ? 'movieReview' : 'article',
+      kind: postKind(post),
     });
     navigate(path);
   };
@@ -68,18 +76,17 @@ const PostsGrid = ({ posts, initialCount = 5, fillColumn = false }) => {
         {visiblePosts.map((post, index) => {
           const title = post.title || post.movie?.title || 'Untitled';
           const date = formatDate(post.dateAdded);
-
-          const stripHtml = (str) =>
-            typeof str === 'string' ? str.replace(/<[^>]+>/g, '') : str;
-
+          const kind = postKind(post);
+          const isMovieReview = kind === 'movieReview';
           const movieId = post.movieId ?? post.movie?.id;
-          const isMovieReview = movieId != null && movieId !== '';
           const description = isMovieReview
             ? post.movie?.overview?.trim() || 'No overview available'
             : stripHtml(post.description || '');
           let photo;
           if (isMovieReview) {
             photo = resolveMovieReviewCoverUrl({ review: post, movie: post.movie });
+          } else if (kind === 'list') {
+            photo = listCoverUrl(post);
           } else if (post.backdrop) {
             photo = `/api/articles/${post.id}/backdrop/view?v=${encodeURIComponent(post.backdrop)}`;
           } else {
@@ -90,19 +97,21 @@ const PostsGrid = ({ posts, initialCount = 5, fillColumn = false }) => {
           const releaseYear = releaseRaw ? String(releaseRaw).slice(0, 4) : null;
 
           return (
-            <MotionWrapper key={post.id} index={index}>
+            <MotionWrapper key={postFeedKey(post)} index={index}>
               <PostCard
                 photo={photo}
                 title={title}
                 date={date}
                 description={description}
-                isMovieReview={Boolean(post.movieId)}
+                isMovieReview={isMovieReview}
                 movieTitle={post.movie?.title}
                 releaseYear={releaseYear}
                 onClick={() => handleCardClick(post)}
                 onMouseEnter={() => {
-                  if (post.movieId) {
-                    prefetchEntity('movieReview', 'movies', post.movieId);
+                  if (kind === 'movieReview') {
+                    prefetchEntity('movieReview', 'movies', movieId);
+                  } else if (kind === 'list') {
+                    prefetchEntity('list', 'lists', post.id);
                   } else {
                     prefetchEntity('article', 'articles', post.id);
                   }

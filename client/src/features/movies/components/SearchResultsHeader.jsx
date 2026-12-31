@@ -62,6 +62,7 @@ const SearchResultsHeader = ({
   movieCount = 0,
   articleCount = 0,
   directorCount = 0,
+  listCount = 0,
   isLoading = false,
   showNoResults = false,
 }) => {
@@ -80,7 +81,7 @@ const SearchResultsHeader = ({
     );
   }
 
-  const totalCount = movieCount + articleCount + directorCount;
+  const totalCount = movieCount + articleCount + directorCount + listCount;
 
   if (showNoResults || totalCount === 0) {
     return (
@@ -96,19 +97,19 @@ const SearchResultsHeader = ({
   const movieText = movieCount === 1 ? 'movie' : 'movies';
   const articleText = articleCount === 1 ? 'article' : 'articles';
   const directorText = directorCount === 1 ? 'director' : 'directors';
+  const listText = listCount === 1 ? 'list' : 'lists';
 
   const resultParts = [];
   if (directorCount > 0) resultParts.push(`${directorCount} ${directorText}`);
   if (movieCount > 0) resultParts.push(`${movieCount} ${movieText}`);
   if (articleCount > 0) resultParts.push(`${articleCount} ${articleText}`);
+  if (listCount > 0) resultParts.push(`${listCount} ${listText}`);
 
   let resultsText = '';
   if (resultParts.length === 1) {
     resultsText = `${resultParts[0]} found`;
-  } else if (resultParts.length === 2) {
-    resultsText = `${resultParts[0]} and ${resultParts[1]} found`;
-  } else if (resultParts.length === 3) {
-    resultsText = `${resultParts[0]}, ${resultParts[1]}, and ${resultParts[2]} found`;
+  } else if (resultParts.length > 1) {
+    resultsText = `${resultParts.slice(0, -1).join(', ')}, and ${resultParts.at(-1)} found`;
   }
 
   return (

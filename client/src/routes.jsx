@@ -13,6 +13,9 @@ import Article from './pages/Article';
 import NewArticle from './pages/NewArticle';
 import Director from './pages/Director';
 import DirectorsPage from './pages/DirectorsPage';
+import ListEditor from './pages/ListEditor';
+import ListsPage from './pages/ListsPage';
+import ListDetail from './pages/ListDetail';
 import Account from './pages/Account';
 import ForgotPassword from './pages/ForgotPassword';
 import ResetPassword from './pages/ResetPassword';
@@ -67,6 +70,22 @@ const routes = [
       {
         path: 'directors/:id',
         element: <Director />,
+      },
+      {
+        path: 'lists',
+        element: <ListsPage />,
+      },
+      {
+        path: 'lists/new',
+        element: <ListEditor />,
+      },
+      {
+        path: 'lists/:id/edit',
+        element: <ListEditor />,
+      },
+      {
+        path: 'lists/:id',
+        element: <ListDetail />,
       },
       {
         path: 'articles',

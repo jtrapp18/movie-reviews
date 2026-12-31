@@ -4,6 +4,7 @@ import styled from 'styled-components';
 import { Movies } from '@features/movies';
 import { Articles, RecentPosts } from '@features/articles';
 import { Directors } from '@features/directors';
+import ListCard from '@features/lists/components/ListCard';
 import Section from '@components/layout/Section';
 import MotionWrapper from '@styles/MotionWrapper';
 import { CONTAINER_MAX_WIDTH } from '@styles';
@@ -101,6 +102,15 @@ const HomeMainColumn = styled.div`
   box-sizing: border-box;
 `;
 
+const HomeListsGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  width: 100%;
+  padding: 0 20px 8px;
+  box-sizing: border-box;
+`;
+
 const RecentPostsBlock = styled.div`
   flex: 1;
   min-width: 0;
@@ -133,7 +143,7 @@ const HomeBelowFold = styled.div`
 `;
 
 export default function Home() {
-  const { movies, articles, posts, directors } = useOutletContext();
+  const { movies, articles, posts, directors, lists } = useOutletContext();
 
   const [showMovies, setShowMovies] = useState([]);
   const [showArticles, setShowArticles] = useState([]);
@@ -141,6 +151,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState('');
   const [searchInputValue, setSearchInputValue] = useState('');
   const [showDirectors, setShowDirectors] = useState([]);
+  const [showLists, setShowLists] = useState([]);
 
   useEffect(() => {
     setShowMovies(movies ?? []);
@@ -154,12 +165,17 @@ export default function Home() {
     setShowDirectors(directors ?? []);
   }, [directors]);
 
+  useEffect(() => {
+    setShowLists(lists ?? []);
+  }, [lists]);
+
   const unifiedSearch = async (text) => {
     if (!text.trim()) {
       // If empty search, show all content
       setShowMovies(movies);
       setShowArticles(articles);
       setShowDirectors(directors);
+      setShowLists(lists);
       setIsSearching(false);
       setSearchQuery('');
       setSearchInputValue('');
@@ -180,12 +196,14 @@ export default function Home() {
       setShowMovies(camelData.movies || []);
       setShowArticles(camelData.articles || []);
       setShowDirectors(camelData.directors || []);
+      setShowLists(camelData.lists || []);
     } catch (error) {
       console.error('Error searching:', error);
       // Fallback to showing all content on error
       setShowMovies(movies);
       setShowArticles(articles);
       setShowDirectors(directors);
+      setShowLists(lists);
     } finally {
       setIsSearching(false);
     }
@@ -206,7 +224,7 @@ export default function Home() {
         <SearchPageFrame
           title={null}
           subtitle={null}
-          searchPlaceholder="Search movies, reviews, articles, and tags..."
+          searchPlaceholder="Search movies, reviews, articles, lists, and tags..."
           onSearch={unifiedSearch}
           searchValue={searchInputValue}
           onSearchValueChange={(value) => {
@@ -252,12 +270,14 @@ export default function Home() {
                       movieCount={showMovies.length}
                       articleCount={showArticles.length}
                       directorCount={showDirectors.length}
+                      listCount={showLists.length}
                       isLoading={isSearching}
                       showNoResults={
                         !isSearching &&
                         showMovies.length === 0 &&
                         showArticles.length === 0 &&
-                        showDirectors.length === 0
+                        showDirectors.length === 0 &&
+                        showLists.length === 0
                       }
                     />
                   )}
@@ -269,7 +289,7 @@ export default function Home() {
                       </MotionWrapper>
                       <MotionWrapper index={4}>
                         <h3>
-                          <i>Latest movie reviews and articles</i>
+                          <i>Latest movie reviews, articles, and lists</i>
                         </h3>
                       </MotionWrapper>
                       <RecentPosts posts={posts} fillColumn />
@@ -311,6 +331,24 @@ export default function Home() {
                   showSearch={false}
                 >
                   <Articles showArticles={showArticles} enterSearch={unifiedSearch} />
+                </Section>
+
+                <Section
+                  title="Lists"
+                  titleTo="/lists"
+                  titleHint="Browse curated lists"
+                  subtitle={searchQuery ? '' : 'Curated movies and directors, in order'}
+                  showSearch={false}
+                >
+                  {showLists.length > 0 ? (
+                    <HomeListsGrid>
+                      {showLists.map((list) => (
+                        <ListCard key={list.id} list={list} />
+                      ))}
+                    </HomeListsGrid>
+                  ) : (
+                    <p>{searchQuery ? 'No lists found.' : 'No lists yet.'}</p>
+                  )}
                 </Section>
               </HomeMainColumn>
             </HomeBelowFold>

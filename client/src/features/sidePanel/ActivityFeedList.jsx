@@ -137,14 +137,19 @@ function ActivityFeedList() {
   return (
     <List>
       {items.map((item) => {
-        const path = item.review?.path || '/';
-        const title = truncate(item.review?.title || 'Untitled', 48);
-        const fullTitle = item.review?.title || 'Untitled';
+        const target = item.list || item.review;
+        const path = target?.path || '/';
+        const title = truncate(target?.title || 'Untitled', 48);
+        const fullTitle = target?.title || 'Untitled';
         const name = item.actor?.username || 'Someone';
         const verb = item.type === 'like' ? 'liked' : 'commented on';
 
         return (
-          <Row key={`${item.type}-${item.id}`} to={path} title={fullTitle}>
+          <Row
+            key={`${item.type}-${item.list ? 'list' : 'review'}-${item.id}`}
+            to={path}
+            title={fullTitle}
+          >
             <BulletColumn>
               <GlowBullet variant="column" />
             </BulletColumn>
