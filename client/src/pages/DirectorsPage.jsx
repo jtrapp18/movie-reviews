@@ -29,6 +29,7 @@ const LetterRowViewport = styled.div`
   overflow-x: auto;
   overflow-y: hidden;
   padding: 0.15rem 1rem 0.35rem;
+  background: #070d18;
   -webkit-overflow-scrolling: touch;
 
   @media (max-width: 768px) {
@@ -66,7 +67,7 @@ const LetterBtn = styled.button`
     color 0.15s ease,
     border-color 0.15s ease;
   border: 1px solid transparent;
-  background: transparent;
+  background: #070d18;
   color: ${({ $active }) =>
     $active ? 'rgba(248, 249, 250, 0.98)' : 'rgba(248, 249, 250, 0.78)'};
   text-decoration: ${({ $active }) => ($active ? 'underline' : 'none')};

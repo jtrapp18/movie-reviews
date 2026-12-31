@@ -1,4 +1,10 @@
-import { isValidElement, cloneElement } from 'react';
+import {
+  isValidElement,
+  cloneElement,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import styled, { css } from 'styled-components';
 import { SearchBar } from '@components/sections/SearchBar';
 import Loading from '@components/ui/Loading';
@@ -63,6 +69,8 @@ const PageHeader = styled.div`
 const ContentWrapper = styled.div`
   width: 100%;
   margin-top: ${({ $flushTop }) => ($flushTop ? '0' : '1.5rem')};
+  position: relative;
+  z-index: 0;
 `;
 
 /** Optional page-specific banner/title area above the search bar */
@@ -86,6 +94,7 @@ const HeroSearchPrimaryBand = styled.div`
   padding: clamp(1.25rem, 4vh, 2.5rem) 0;
   box-sizing: border-box;
   position: relative;
+  z-index: 2;
   overflow: hidden;
 
   ${({ $heroImageUrl }) =>
@@ -247,6 +256,30 @@ const SearchRowRight = styled.div`
   }
 `;
 
+const HeroBandFooterSlot = styled.div`
+  width: 100vw;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  position: relative;
+  z-index: 4;
+`;
+
+const HeroBandFooter = styled.div`
+  width: 100%;
+  box-sizing: border-box;
+  background: #070d18;
+  z-index: 4;
+
+  ${({ $pinned, $top }) =>
+    $pinned &&
+    css`
+      position: fixed;
+      top: ${$top}px;
+      left: 0;
+      right: 0;
+    `}
+`;
+
 export default function SearchPageFrame({
   title,
   subtitle,
@@ -292,6 +325,60 @@ export default function SearchPageFrame({
       ? cloneElement(hero, { onPrimary: true })
       : hero;
 
+  const footerSlotRef = useRef(null);
+  const footerRef = useRef(null);
+  const [footerPin, setFooterPin] = useState({ pinned: false, top: 0, height: 0 });
+
+  useLayoutEffect(() => {
+    if (!heroSearchPrimaryBand || !heroBandFooter) return undefined;
+
+    let frame = 0;
+    const updateFooterPin = () => {
+      frame = 0;
+      const slot = footerSlotRef.current;
+      const footer = footerRef.current;
+      if (!slot || !footer) return;
+
+      const headroom = document.querySelector('.headroom');
+      const headerVisible =
+        !headroom ||
+        headroom.classList.contains('headroom--pinned') ||
+        headroom.classList.contains('headroom--unfixed');
+      const top = headerVisible
+        ? Math.round(headroom?.getBoundingClientRect().height || 0)
+        : 0;
+      const height = footer.offsetHeight;
+      const pinned = slot.getBoundingClientRect().top <= top + 0.5;
+
+      setFooterPin((prev) => {
+        if (prev.pinned === pinned && prev.top === top && prev.height === height) {
+          return prev;
+        }
+        return { pinned, top, height };
+      });
+    };
+
+    const scheduleUpdate = () => {
+      if (!frame) frame = requestAnimationFrame(updateFooterPin);
+    };
+
+    updateFooterPin();
+    window.addEventListener('scroll', scheduleUpdate, { passive: true });
+    window.addEventListener('resize', scheduleUpdate);
+    const observer = new MutationObserver(scheduleUpdate);
+    const headroom = document.querySelector('.headroom');
+    if (headroom) {
+      observer.observe(headroom, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', scheduleUpdate);
+      window.removeEventListener('resize', scheduleUpdate);
+      observer.disconnect();
+    };
+  }, [heroBandFooter, heroSearchPrimaryBand]);
+
   return (
     <Container
       $heroSearchPrimaryBand={heroSearchPrimaryBand}
@@ -329,7 +416,6 @@ export default function SearchPageFrame({
                 ) : null}
               </SearchRow>
             ) : null}
-            {heroBandFooter}
           </HeroSearchBandInner>
         </HeroSearchPrimaryBand>
       ) : (
@@ -354,6 +440,21 @@ export default function SearchPageFrame({
           ) : null}
         </>
       )}
+
+      {heroSearchPrimaryBand && heroBandFooter ? (
+        <HeroBandFooterSlot
+          ref={footerSlotRef}
+          style={footerPin.pinned ? { height: footerPin.height } : undefined}
+        >
+          <HeroBandFooter
+            ref={footerRef}
+            $pinned={footerPin.pinned}
+            $top={footerPin.top}
+          >
+            {heroBandFooter}
+          </HeroBandFooter>
+        </HeroBandFooterSlot>
+      ) : null}
 
       {isLoading ? (
         <Loading text={loadingText} size="large" />
