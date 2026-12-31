@@ -67,9 +67,50 @@ def test_public_movie_list_hides_unfinished_movies(client, sample_data):
     response = client.get("/api/movies")
 
     assert response.status_code == 200
-    movie_ids = {movie["id"] for movie in response.get_json()}
+    movies = response.get_json()
+    movie_ids = {movie["id"] for movie in movies}
     assert sample_data["published_id"] in movie_ids
     assert sample_data["unfinished_id"] not in movie_ids
+    published = next(
+        movie for movie in movies if movie["id"] == sample_data["published_id"]
+    )
+    assert published["reviews"]
+    assert published["reviews"][0]["rating"] == 6
+    assert "review_text" not in published["reviews"][0]
+
+
+def test_review_list_omits_full_review_text(client, sample_data):
+    response = client.get("/api/reviews")
+
+    assert response.status_code == 200
+    reviews = response.get_json()
+    assert reviews
+    assert "review_text" not in reviews[0]
+    assert "comments" not in reviews[0]
+    assert reviews[0]["movie"]["title"] == "Published Movie"
+
+
+def test_director_list_keeps_movies_without_review_bodies(client, sample_data):
+    response = client.get("/api/directors")
+
+    assert response.status_code == 200
+    directors = response.get_json()
+    hitchcock = next(
+        director
+        for director in directors
+        if director["id"] == sample_data["director_id"]
+    )
+    movie_ids = {movie["id"] for movie in hitchcock.get("movies") or []}
+    assert sample_data["published_id"] in movie_ids
+    assert sample_data["unfinished_id"] not in movie_ids
+    published = next(
+        movie
+        for movie in hitchcock["movies"]
+        if movie["id"] == sample_data["published_id"]
+    )
+    assert published["reviews"][0]["rating"] == 6
+    assert "review_text" not in published["reviews"][0]
+    assert "reviews" not in hitchcock
 
 
 def test_admin_movie_list_includes_unfinished_movies(admin_client, sample_data):

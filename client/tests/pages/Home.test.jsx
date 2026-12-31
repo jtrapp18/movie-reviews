@@ -25,7 +25,13 @@ function jsonResponse(data) {
   };
 }
 
-function renderHome({ lists = [sampleList], posts = [] } = {}) {
+function renderHome({
+  lists = [sampleList],
+  posts = [],
+  movies = [],
+  articles = [],
+  directors = [],
+} = {}) {
   return render(
     <HelmetProvider>
       <UserProvider>
@@ -36,10 +42,10 @@ function renderHome({ lists = [sampleList], posts = [] } = {}) {
                 element={
                   <Outlet
                     context={{
-                      movies: [],
-                      articles: [],
+                      movies,
+                      articles,
                       posts,
-                      directors: [],
+                      directors,
                       lists,
                     }}
                   />
@@ -114,5 +120,30 @@ describe('Home list integration', () => {
     expect(
       screen.getByRole('link', { name: /Hitchcock in order/i }).getAttribute('href')
     ).toBe('/lists/7');
+  });
+
+  it('shows loading instead of empty catalog copy while data is missing', () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => jsonResponse({ items: [] }))
+    );
+
+    renderHome({
+      movies: null,
+      articles: null,
+      posts: null,
+      directors: null,
+      lists: null,
+    });
+
+    expect(screen.queryByText('No posts yet.')).toBeNull();
+    expect(screen.queryByText('No directors yet.')).toBeNull();
+    expect(screen.queryByText('No movies found')).toBeNull();
+    expect(screen.queryByText('No lists yet.')).toBeNull();
+    expect(screen.getByText(/Loading posts/)).toBeTruthy();
+    expect(screen.getByText(/Loading directors/)).toBeTruthy();
+    expect(screen.getByText(/Loading movies/)).toBeTruthy();
+    expect(screen.getByText(/Loading articles/)).toBeTruthy();
+    expect(screen.getByText(/Loading lists/)).toBeTruthy();
   });
 });

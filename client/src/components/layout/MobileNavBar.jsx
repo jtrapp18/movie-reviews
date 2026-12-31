@@ -51,7 +51,8 @@ const LinkContainer = styled.div`
   transition: transform 0.3s ease-in-out; /* Smooth fold-out animation */
 
   a {
-    height: 15vh;
+    flex: 1 1 0;
+    min-height: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -152,6 +153,9 @@ const MobileNavBar = () => {
         </StyledMobileLink>
         <StyledMobileLink to="/directors" className="nav-link" onClick={handleClick}>
           Directors
+        </StyledMobileLink>
+        <StyledMobileLink to="/lists" className="nav-link" onClick={handleClick}>
+          Lists
         </StyledMobileLink>
         <StyledMobileLink to="/about" className="nav-link" onClick={handleClick}>
           About

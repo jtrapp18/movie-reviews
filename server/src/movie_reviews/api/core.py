@@ -11,7 +11,7 @@ import requests
 from flask import request, session
 from flask_restful import Resource
 from sqlalchemy import func
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, noload, selectinload
 
 from movie_reviews.api.lists import _list_query, attach_list_likes
 from movie_reviews.config import db
@@ -56,6 +56,99 @@ def _ratings_entry(movie, review):
         "local_id": movie.id,
         "rating": review.rating if review else None,
         "has_review": review is not None,
+    }
+
+
+def _iso_date(value):
+    return value.isoformat() if value else None
+
+
+def _reviewed_movie_ids():
+    return {
+        movie_id
+        for (movie_id,) in db.session.query(Review.movie_id)
+        .filter(Review.movie_id.isnot(None))
+        .all()
+    }
+
+
+def _movie_list_payload(movie):
+    director = movie.director
+    reviews = [
+        {
+            "id": review.id,
+            "movie_id": review.movie_id,
+            "rating": review.rating,
+            "date_added": _iso_date(review.date_added),
+            "backdrop": review.backdrop,
+            "show_review_backdrop": review.show_review_backdrop,
+        }
+        for review in (movie.reviews or [])
+        if review.content_type == "review"
+    ]
+    return {
+        "id": movie.id,
+        "external_id": movie.external_id,
+        "primary_origin_country": movie.primary_origin_country,
+        "original_language": movie.original_language,
+        "original_title": movie.original_title,
+        "overview": movie.overview,
+        "title": movie.title,
+        "release_date": _iso_date(movie.release_date),
+        "cover_photo": movie.cover_photo,
+        "backdrop": movie.backdrop,
+        "director_id": movie.director_id,
+        "director": (
+            {"id": director.id, "name": director.name} if director is not None else None
+        ),
+        "reviews": reviews,
+    }
+
+
+def _review_list_payload(review):
+    movie = review.movie
+    return {
+        "id": review.id,
+        "movie_id": review.movie_id,
+        "director_id": review.director_id,
+        "rating": review.rating,
+        "title": review.title,
+        "description": review.description,
+        "date_added": _iso_date(review.date_added),
+        "content_type": review.content_type,
+        "backdrop": review.backdrop,
+        "show_review_backdrop": review.show_review_backdrop,
+        "has_document": review.has_document,
+        "movie": (
+            {
+                "id": movie.id,
+                "title": movie.title,
+                "overview": movie.overview,
+                "cover_photo": movie.cover_photo,
+                "backdrop": movie.backdrop,
+                "release_date": _iso_date(movie.release_date),
+            }
+            if movie is not None
+            else None
+        ),
+    }
+
+
+def _director_list_payload(director, reviewed_ids=None):
+    movies = []
+    for movie in director.movies or []:
+        if reviewed_ids is not None and movie.id not in reviewed_ids:
+            continue
+        movies.append(_movie_list_payload(movie))
+    return {
+        "id": director.id,
+        "external_id": director.external_id,
+        "name": director.name,
+        "cover_photo": director.cover_photo,
+        "backdrop": director.backdrop,
+        "biography": director.biography,
+        "description": director.description,
+        "movies": movies,
     }
 
 
@@ -381,10 +474,13 @@ def _merge_tmdb_movie_results(*result_lists):
 
 class Movies(Resource):
     def get(self):
-        query = Movie.query
+        query = Movie.query.options(
+            selectinload(Movie.reviews),
+            joinedload(Movie.director),
+        )
         if not _current_user_is_admin():
             query = query.filter(Movie.reviews.any())
-        movies = [movie.to_dict() for movie in query.all()]
+        movies = [_movie_list_payload(movie) for movie in query.all()]
         return movies, 200
 
     def post(self):
@@ -589,8 +685,8 @@ class MovieTmdbInvestigation(Resource):
 
 class Reviews(Resource):
     def get(self):
-        reviews = [review.to_dict() for review in Review.query.all()]
-        return reviews, 200
+        reviews = Review.query.options(joinedload(Review.movie)).all()
+        return [_review_list_payload(review) for review in reviews], 200
 
     def post(self):
         data = request.get_json() or {}
@@ -909,8 +1005,19 @@ class Tags(Resource):
 class Directors(Resource):
     def get(self):
         """Return all directors, sorted by name."""
-        directors = Director.query.order_by(Director.name.asc()).all()
-        return [_director_payload(director) for director in directors], 200
+        directors = (
+            Director.query.options(
+                selectinload(Director.movies).joinedload(Movie.director),
+                selectinload(Director.movies).selectinload(Movie.reviews),
+                noload(Director.reviews),
+            )
+            .order_by(Director.name.asc())
+            .all()
+        )
+        reviewed_ids = None if _current_user_is_admin() else _reviewed_movie_ids()
+        return [
+            _director_list_payload(director, reviewed_ids) for director in directors
+        ], 200
 
 
 class DirectorById(Resource):

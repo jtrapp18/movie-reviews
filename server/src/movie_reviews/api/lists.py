@@ -1,7 +1,7 @@
 from flask import request, session
 from flask_restful import Resource
 from sqlalchemy import func
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 
 from movie_reviews.config import db
 from movie_reviews.models import (
@@ -56,10 +56,10 @@ def attach_list_likes(payloads):
 def _list_query():
     return CuratedList.query.options(
         joinedload(CuratedList.subject_director),
-        joinedload(CuratedList.items)
+        selectinload(CuratedList.items)
         .joinedload(CuratedListItem.movie)
         .joinedload(Movie.director),
-        joinedload(CuratedList.items).joinedload(CuratedListItem.director),
+        selectinload(CuratedList.items).joinedload(CuratedListItem.director),
     )
 
 
