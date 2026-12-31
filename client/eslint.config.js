@@ -9,7 +9,7 @@ export default [
   { ignores: ['dist', 'node_modules', '.vite'] },
   // Vite config runs in Node (process.env, etc.)
   {
-    files: ['vite.config.js'],
+    files: ['vite.config.js', 'vitest.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },
   {
