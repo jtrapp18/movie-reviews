@@ -161,7 +161,10 @@ function ListForm({ listId = null }) {
     };
   }, [isNew, listId]);
 
-  const catalog = kind === 'directors' ? directors : movies;
+  const catalog = useMemo(
+    () => (kind === 'directors' ? directors : movies) || [],
+    [kind, directors, movies]
+  );
   const selectedIds = useMemo(
     () => new Set(selected.map((item) => item.id)),
     [selected]

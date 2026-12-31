@@ -316,7 +316,7 @@ const ResetFiltersButton = styled.button`
 `;
 
 function SearchMovies() {
-  const { movies: libraryMovies = [] } = useOutletContext();
+  const { movies: libraryMovies = null } = useOutletContext();
   const { isAdmin } = useContext(AdminContext);
   const { isMobile } = useContext(WindowWidthContext) || { isMobile: false };
   const [genreData, setGenreData] = useState([]);
@@ -659,7 +659,7 @@ function SearchMovies() {
       onSearch={enterSearch}
       searchValue={searchQuery}
       onSearchValueChange={setSearchQuery}
-      isLoading={loading}
+      isLoading={loading || (mode === 'library' && !Array.isArray(libraryMovies))}
       loadingText="Loading movies"
       wide
       containerSize="full"

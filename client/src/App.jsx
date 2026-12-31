@@ -10,13 +10,25 @@ import { StyledMain } from '@styles';
 import { useTheme } from '@context/themeProvider';
 import ScrollToTop from '@components/routing/ScrollToTop';
 
+function mergePosts(reviewsData, listsData) {
+  const reviewPosts = Array.isArray(reviewsData) ? reviewsData : [];
+  const listPosts = Array.isArray(listsData)
+    ? listsData.map((list) => ({ ...list, kind: 'list' }))
+    : [];
+  return [...reviewPosts, ...listPosts].sort(
+    (a, b) =>
+      new Date(b.dateAdded || b.date_added || 0) -
+      new Date(a.dateAdded || a.date_added || 0)
+  );
+}
+
 function App() {
   const { isMobile } = useContext(WindowWidthContext);
-  const [movies, setMovies] = useState([]);
-  const [articles, setArticles] = useState([]);
-  const [posts, setPosts] = useState([]);
-  const [directors, setDirectors] = useState([]);
-  const [lists, setLists] = useState([]);
+  const [movies, setMovies] = useState(null);
+  const [articles, setArticles] = useState(null);
+  const [posts, setPosts] = useState(null);
+  const [directors, setDirectors] = useState(null);
+  const [lists, setLists] = useState(null);
   const [coreDataLoaded, setCoreDataLoaded] = useState(false);
 
   // Restore user from session so comments (and any other auth) work after refresh
@@ -35,51 +47,53 @@ function App() {
     fetchUser();
   }, [setUser, setTheme]);
 
-  // Load core data early so Home, Articles, Directors feel instant
+  // Load core data independently so one slow endpoint does not hold the rest
   useEffect(() => {
-    const fetchMovies = async () => getJSON('movies');
-    const fetchReviews = async () => getJSON('reviews');
-    const fetchArticles = async () => getJSON('articles');
-    const fetchDirectors = async () => getJSON('directors');
-    const fetchLists = async () => getJSON('lists');
+    let cancelled = false;
+    let reviewsData = null;
+    let listsData = null;
+    let pending = 5;
 
-    const loadAll = async () => {
-      try {
-        const [moviesData, reviewsData, articlesData, directorsData, listsData] =
-          await Promise.all([
-            fetchMovies(),
-            fetchReviews(),
-            fetchArticles(),
-            fetchDirectors(),
-            fetchLists(),
-          ]);
-
-        if (moviesData) setMovies(moviesData);
-        const reviewPosts = Array.isArray(reviewsData) ? reviewsData : [];
-        const listPosts = Array.isArray(listsData)
-          ? listsData.map((list) => ({ ...list, kind: 'list' }))
-          : [];
-        if (Array.isArray(reviewsData) || Array.isArray(listsData)) {
-          setPosts(
-            [...reviewPosts, ...listPosts].sort(
-              (a, b) =>
-                new Date(b.dateAdded || b.date_added || 0) -
-                new Date(a.dateAdded || a.date_added || 0)
-            )
-          );
-        }
-        if (articlesData != null)
-          setArticles(Array.isArray(articlesData) ? articlesData : []);
-        if (Array.isArray(directorsData)) setDirectors(directorsData);
-        if (Array.isArray(listsData)) setLists(listsData);
-      } catch (err) {
-        console.error('Error loading app data:', err);
-      } finally {
+    const finishOne = () => {
+      pending -= 1;
+      if (!cancelled && pending === 0) {
         setCoreDataLoaded(true);
       }
     };
 
-    loadAll();
+    const publishPosts = () => {
+      if (reviewsData == null && listsData == null) return;
+      setPosts(mergePosts(reviewsData, listsData));
+    };
+
+    const loadList = async (key, setter) => {
+      try {
+        const data = await getJSON(key);
+        if (!cancelled) setter(Array.isArray(data) ? data : []);
+      } catch (err) {
+        console.error(`Error loading ${key}:`, err);
+        if (!cancelled) setter([]);
+      } finally {
+        finishOne();
+      }
+    };
+
+    loadList('movies', setMovies);
+    loadList('articles', setArticles);
+    loadList('directors', setDirectors);
+    loadList('reviews', (data) => {
+      reviewsData = data;
+      publishPosts();
+    });
+    loadList('lists', (data) => {
+      listsData = data;
+      setLists(data);
+      publishPosts();
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (

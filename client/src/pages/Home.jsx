@@ -9,6 +9,7 @@ import Section from '@components/layout/Section';
 import MotionWrapper from '@styles/MotionWrapper';
 import { CONTAINER_MAX_WIDTH } from '@styles';
 import { SearchResultsHeader, SearchPageFrame } from '@features/movies';
+import Loading from '@components/ui/Loading';
 import { useOutletContext } from 'react-router-dom';
 import SEOHead from '@components/sections/SEOHead';
 import { generateWebsiteStructuredData } from '@utils/seoUtils';
@@ -145,28 +146,28 @@ const HomeBelowFold = styled.div`
 export default function Home() {
   const { movies, articles, posts, directors, lists } = useOutletContext();
 
-  const [showMovies, setShowMovies] = useState([]);
-  const [showArticles, setShowArticles] = useState([]);
+  const [showMovies, setShowMovies] = useState(movies);
+  const [showArticles, setShowArticles] = useState(articles);
   const [isSearching, setIsSearching] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchInputValue, setSearchInputValue] = useState('');
-  const [showDirectors, setShowDirectors] = useState([]);
-  const [showLists, setShowLists] = useState([]);
+  const [showDirectors, setShowDirectors] = useState(directors);
+  const [showLists, setShowLists] = useState(lists);
 
   useEffect(() => {
-    setShowMovies(movies ?? []);
+    setShowMovies(movies);
   }, [movies]);
 
   useEffect(() => {
-    setShowArticles(articles ?? []);
+    setShowArticles(articles);
   }, [articles]);
 
   useEffect(() => {
-    setShowDirectors(directors ?? []);
+    setShowDirectors(directors);
   }, [directors]);
 
   useEffect(() => {
-    setShowLists(lists ?? []);
+    setShowLists(lists);
   }, [lists]);
 
   const unifiedSearch = async (text) => {
@@ -267,17 +268,17 @@ export default function Home() {
                   {searchQuery && (
                     <SearchResultsHeader
                       searchQuery={searchQuery}
-                      movieCount={showMovies.length}
-                      articleCount={showArticles.length}
-                      directorCount={showDirectors.length}
-                      listCount={showLists.length}
+                      movieCount={showMovies?.length ?? 0}
+                      articleCount={showArticles?.length ?? 0}
+                      directorCount={showDirectors?.length ?? 0}
+                      listCount={showLists?.length ?? 0}
                       isLoading={isSearching}
                       showNoResults={
                         !isSearching &&
-                        showMovies.length === 0 &&
-                        showArticles.length === 0 &&
-                        showDirectors.length === 0 &&
-                        showLists.length === 0
+                        (showMovies?.length ?? 0) === 0 &&
+                        (showArticles?.length ?? 0) === 0 &&
+                        (showDirectors?.length ?? 0) === 0 &&
+                        (showLists?.length ?? 0) === 0
                       }
                     />
                   )}
@@ -340,7 +341,9 @@ export default function Home() {
                   subtitle={searchQuery ? '' : 'Curated movies and directors, in order'}
                   showSearch={false}
                 >
-                  {showLists.length > 0 ? (
+                  {showLists == null ? (
+                    <Loading text="Loading lists" compact={true} />
+                  ) : showLists.length > 0 ? (
                     <HomeListsGrid>
                       {showLists.map((list) => (
                         <ListCard key={list.id} list={list} />
