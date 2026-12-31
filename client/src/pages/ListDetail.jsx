@@ -9,6 +9,7 @@ import listKind from '@features/lists/listKind';
 import SEOHead from '@components/sections/SEOHead';
 import { CoverHeader, LikeButton } from '@features/reviews';
 import EntityDetailState from '@components/layout/EntityDetailState';
+import Breadcrumbs from '@components/ui/Breadcrumbs';
 import {
   DetailContentCard,
   DetailBelowFold,
@@ -88,6 +89,9 @@ function ListDetail() {
             url={`/lists/${list.id}`}
           />
           <StyledContainer>
+            <Breadcrumbs
+              items={[{ label: 'Lists', to: '/lists' }, { label: list.title }]}
+            />
             <DetailContentCard>
               <CoverHeader
                 imageUrl={listCoverUrl(list)}

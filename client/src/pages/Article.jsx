@@ -14,6 +14,7 @@ import {
 import { StyledContainer } from '@styles';
 import { SectionTitleLink } from '@components/layout/Section';
 import EntityDetailState from '@components/layout/EntityDetailState';
+import Breadcrumbs from '@components/ui/Breadcrumbs';
 import {
   DetailContentCard,
   DetailBelowFold,
@@ -72,6 +73,9 @@ function ArticleBody({ article, articles, user, setArticle }) {
         structuredData={structuredData}
       />
       <StyledContainer>
+        <Breadcrumbs
+          items={[{ label: 'Articles', to: '/articles' }, { label: article.title }]}
+        />
         <DetailContentCard>
           <CoverHeader
             imageUrl={coverImageUrl}

@@ -16,6 +16,7 @@ import {
   buildMovieReviewDetailSeoCopy,
 } from '@utils/seoUtils';
 import EntityDetailState from '@components/layout/EntityDetailState';
+import Breadcrumbs from '@components/ui/Breadcrumbs';
 import { resolveMovieReviewCoverUrl } from '@utils/movieReviewBackdrop';
 import {
   DetailContentCard,
@@ -337,6 +338,12 @@ function MovieReviewBody({
         structuredData={structuredData}
       />
       <StyledContainer>
+        <Breadcrumbs
+          items={[
+            { label: 'Search Movies', to: '/search_movies' },
+            { label: movie.title },
+          ]}
+        />
         <DetailContentCard>
           <CoverHeader
             imageUrl={coverImageUrl}

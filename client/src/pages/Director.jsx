@@ -5,6 +5,7 @@ import { StyledContainer, Button } from '@styles';
 import { patchJSONToDb, snakeToCamel } from '@helper';
 import SEOHead from '@components/sections/SEOHead';
 import Loading from '@components/ui/Loading';
+import Breadcrumbs from '@components/ui/Breadcrumbs';
 import { DirectorBio, DirectorTimeline } from '@features/directors';
 import ListCard from '@features/lists/components/ListCard';
 import { useDirector } from '@features/directors/useDirector';
@@ -143,6 +144,9 @@ function Director() {
         structuredData={null}
       />
       <StyledContainer>
+        <Breadcrumbs
+          items={[{ label: 'Directors', to: '/directors' }, { label: director.name }]}
+        />
         {!isEditing && (
           <DirectorSection>
             <DirectorBio
