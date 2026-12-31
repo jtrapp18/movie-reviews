@@ -42,7 +42,7 @@ class ListComment(db.Model, SerializerMixin):
     )
 
     serialize_rules = (
-        "-curated_list.comments",
+        "-curated_list",
         "-user.list_comments",
         "-replies.parent",
         "-likes.comment",
