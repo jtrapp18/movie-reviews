@@ -4,7 +4,14 @@ from flask import session
 from flask_restful import Resource
 
 from movie_reviews.config import db
-from movie_reviews.models import CommentLike, Review, ReviewComment, ReviewLike
+from movie_reviews.models import (
+    CommentLike,
+    CuratedList,
+    ListLike,
+    Review,
+    ReviewComment,
+    ReviewLike,
+)
 
 
 class CommentLikeToggle(Resource):
@@ -57,6 +64,30 @@ class ReviewLikeToggle(Resource):
         return {"liked": True, "like_count": count}, 200
 
 
+class ListLikeToggle(Resource):
+    """POST to toggle like on a list. Requires session. Returns { liked, like_count }."""
+
+    def post(self, list_id):
+        user_id = session.get("user_id")
+        if not user_id:
+            return {"error": "You must be logged in to like"}, 401
+        curated_list = CuratedList.query.get(list_id)
+        if not curated_list:
+            return {"error": "List not found"}, 404
+        existing = ListLike.query.filter_by(user_id=user_id, list_id=list_id).first()
+        if existing:
+            db.session.delete(existing)
+            db.session.commit()
+            count = ListLike.query.filter_by(list_id=list_id).count()
+            return {"liked": False, "like_count": count}, 200
+        like = ListLike(user_id=user_id, list_id=list_id)
+        db.session.add(like)
+        db.session.commit()
+        count = ListLike.query.filter_by(list_id=list_id).count()
+        return {"liked": True, "like_count": count}, 200
+
+
 def register_routes(api_instance):
     api_instance.add_resource(CommentLikeToggle, "/api/comments/<int:comment_id>/like")
     api_instance.add_resource(ReviewLikeToggle, "/api/reviews/<int:review_id>/like")
+    api_instance.add_resource(ListLikeToggle, "/api/lists/<int:list_id>/like")

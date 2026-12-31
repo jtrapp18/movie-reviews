@@ -1,6 +1,7 @@
 from .comment_likes import CommentLike
 from .curated_lists import CuratedList, CuratedListItem
 from .directors import Director
+from .list_likes import ListLike
 from .movies import Movie
 from .notification_reads import NotificationRead
 from .password_reset_tokens import PasswordResetToken
@@ -24,4 +25,5 @@ __all__ = [
     "PasswordResetToken",
     "CuratedList",
     "CuratedListItem",
+    "ListLike",
 ]

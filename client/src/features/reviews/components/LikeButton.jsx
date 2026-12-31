@@ -34,7 +34,7 @@ const Count = styled.span`
 
 /**
  * Reusable like button for comments or reviews.
- * @param {string} type - 'comment' | 'review'
+ * @param {string} type - 'comment' | 'review' | 'list'
  * @param {number} id - comment_id or review_id
  * @param {number} likeCount - current like count
  * @param {boolean} likedByMe - whether current user has liked
@@ -54,7 +54,11 @@ function LikeButton({
   const [loading, setLoading] = useState(false);
 
   const endpoint =
-    type === 'comment' ? `/api/comments/${id}/like` : `/api/reviews/${id}/like`;
+    type === 'comment'
+      ? `/api/comments/${id}/like`
+      : type === 'list'
+        ? `/api/lists/${id}/like`
+        : `/api/reviews/${id}/like`;
 
   const handleClick = async () => {
     if (disabled || loading) return;

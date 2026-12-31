@@ -42,6 +42,12 @@ class CuratedList(db.Model):
         cascade="all, delete-orphan",
         order_by="CuratedListItem.position",
     )
+    likes = db.relationship(
+        "ListLike",
+        back_populates="curated_list",
+        cascade="all, delete-orphan",
+        lazy="select",
+    )
 
     __table_args__ = (db.Index("ix_curated_lists_director_id", "director_id"),)
 

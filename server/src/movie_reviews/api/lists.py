@@ -1,9 +1,17 @@
 from flask import request, session
 from flask_restful import Resource
+from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
 from movie_reviews.config import db
-from movie_reviews.models import CuratedList, CuratedListItem, Director, Movie, User
+from movie_reviews.models import (
+    CuratedList,
+    CuratedListItem,
+    Director,
+    ListLike,
+    Movie,
+    User,
+)
 
 
 def _admin_error():
@@ -14,6 +22,35 @@ def _admin_error():
     if user is None or not user.is_admin:
         return {"error": "Admin access required"}, 403
     return None
+
+
+def attach_list_likes(payloads):
+    items = payloads if isinstance(payloads, list) else [payloads]
+    if not items:
+        return payloads
+
+    list_ids = [item["id"] for item in items]
+    count_rows = (
+        db.session.query(ListLike.list_id, func.count(ListLike.id))
+        .filter(ListLike.list_id.in_(list_ids))
+        .group_by(ListLike.list_id)
+        .all()
+    )
+    counts = {row[0]: row[1] for row in count_rows}
+    user_id = session.get("user_id")
+    liked_ids = set()
+    if user_id:
+        liked_ids = {
+            row[0]
+            for row in db.session.query(ListLike.list_id)
+            .filter(ListLike.list_id.in_(list_ids), ListLike.user_id == user_id)
+            .all()
+        }
+
+    for item in items:
+        item["like_count"] = counts.get(item["id"], 0)
+        item["liked_by_me"] = item["id"] in liked_ids
+    return payloads
 
 
 def _list_query():
@@ -155,7 +192,10 @@ class Lists(Resource):
         lists = (
             _list_query().order_by(CuratedList.title.asc(), CuratedList.id.asc()).all()
         )
-        return [curated_list.to_payload() for curated_list in lists], 200
+        return (
+            attach_list_likes([curated_list.to_payload() for curated_list in lists]),
+            200,
+        )
 
     def post(self):
         denied = _admin_error()
@@ -174,7 +214,7 @@ class Lists(Resource):
             return {"error": str(exc)}, 400
 
         created = _list_query().filter_by(id=curated_list.id).one()
-        return created.to_payload(), 201
+        return attach_list_likes(created.to_payload()), 201
 
 
 class ListById(Resource):
@@ -182,7 +222,7 @@ class ListById(Resource):
         curated_list = _list_query().filter_by(id=list_id).first()
         if curated_list is None:
             return {"error": "List not found"}, 404
-        return curated_list.to_payload(), 200
+        return attach_list_likes(curated_list.to_payload()), 200
 
     def patch(self, list_id):
         denied = _admin_error()
@@ -204,7 +244,7 @@ class ListById(Resource):
             return {"error": str(exc)}, 400
 
         updated = _list_query().filter_by(id=list_id).one()
-        return updated.to_payload(), 200
+        return attach_list_likes(updated.to_payload()), 200
 
     def delete(self, list_id):
         denied = _admin_error()
@@ -232,7 +272,10 @@ class DirectorLists(Resource):
             .order_by(CuratedList.title.asc(), CuratedList.id.asc())
             .all()
         )
-        return [curated_list.to_payload() for curated_list in lists], 200
+        return (
+            attach_list_likes([curated_list.to_payload() for curated_list in lists]),
+            200,
+        )
 
 
 def register_routes(api):

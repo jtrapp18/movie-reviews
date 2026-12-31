@@ -13,7 +13,7 @@ from flask_restful import Resource
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
-from movie_reviews.api.lists import _list_query
+from movie_reviews.api.lists import _list_query, attach_list_likes
 from movie_reviews.config import db
 from movie_reviews.logging import logger
 from movie_reviews.models import CuratedList, Director, Movie, Review, ReviewLike, Tag
@@ -1282,7 +1282,9 @@ class UnifiedSearch(Resource):
             .limit(25)
             .all()
         )
-        lists_data = [curated_list.to_payload() for curated_list in list_results]
+        lists_data = attach_list_likes(
+            [curated_list.to_payload() for curated_list in list_results]
+        )
 
         return {
             "movies": movies_data,

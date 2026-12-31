@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import styled from 'styled-components';
 import { StyledContainer, Button } from '@styles';
@@ -7,10 +7,11 @@ import { useAdmin } from '@hooks/useAdmin';
 import ListItems from '@features/lists/components/ListItems';
 import listKind from '@features/lists/listKind';
 import SEOHead from '@components/sections/SEOHead';
-import { CoverHeader } from '@features/reviews';
+import { CoverHeader, LikeButton } from '@features/reviews';
 import EntityDetailState from '@components/layout/EntityDetailState';
-import { DetailContentCard } from '@components/layout/detailPageStyles';
+import { DetailContentCard, LikeBar } from '@components/layout/detailPageStyles';
 import listCoverUrl from '@features/lists/listCoverUrl';
+import { UserContext } from '@context/userProvider';
 
 const ListBody = styled.div`
   width: 100%;
@@ -32,6 +33,7 @@ const ActionsRow = styled.div`
 function ListDetail() {
   const { id } = useParams();
   const { isAdmin } = useAdmin();
+  const { user } = useContext(UserContext);
   const [list, setList] = useState(null);
   const [loading, setLoading] = useState(true);
   const [missing, setMissing] = useState(false);
@@ -91,6 +93,20 @@ function ListDetail() {
                   list.director?.id ? `/directors/${list.director.id}` : null
                 }
               />
+              <LikeBar>
+                <LikeButton
+                  type="list"
+                  id={list.id}
+                  likeCount={list.likeCount ?? 0}
+                  likedByMe={list.likedByMe ?? false}
+                  disabled={!user}
+                  onUpdate={(liked, likeCount) => {
+                    setList((prev) =>
+                      prev ? { ...prev, likedByMe: liked, likeCount } : prev
+                    );
+                  }}
+                />
+              </LikeBar>
               <ListBody>
                 {isAdmin && (
                   <ActionsRow>
