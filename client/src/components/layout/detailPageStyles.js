@@ -3,7 +3,7 @@ import { MobilePageGutter } from '@styles';
 
 /** Card wrapper for review/article detail body (hero + engagement + form) */
 export const DetailContentCard = styled.div`
-  margin: 1rem 0 2rem 0;
+  margin: 0 0 2rem 0;
   width: 100%;
   background: var(--background-secondary);
   border-radius: 8px;
