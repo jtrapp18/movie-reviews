@@ -160,13 +160,14 @@ function MovieReview() {
   const { id } = useParams();
   const movieId = parseInt(id);
   const { movie, loading, error, setMovie } = useMovieReview(movieId);
+  const hasPublishedReview = Array.isArray(movie?.reviews) && movie.reviews.length > 0;
 
   return (
     <EntityDetailState
       loading={loading}
       loadingText="Loading movie details"
       error={error}
-      missing={!movie}
+      missing={!movie || (!isAdmin && !hasPublishedReview)}
       missingMessage="Movie not found"
     >
       {movie && (

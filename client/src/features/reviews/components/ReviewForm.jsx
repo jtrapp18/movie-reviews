@@ -512,7 +512,7 @@ const ReviewForm = ({
               editText="Save Changes"
               createText="Submit Review"
               deleteConfig={
-                isAdmin && initObj
+                isAdmin
                   ? {
                       onClick: () => setShowDeleteModal(true),
                       isDeleting,

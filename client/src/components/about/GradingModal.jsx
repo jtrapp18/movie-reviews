@@ -1,31 +1,22 @@
-import yaml from 'js-yaml';
-import gradingYaml from '@/data/gradingSystem.yaml?raw';
-import gradingTiersYaml from '@/data/gradingTiers.yaml?raw';
+import { Link } from 'react-router-dom';
+import styled from 'styled-components';
 import Modal from '@components/ui/Modal';
-import { StyledTable } from '@styles';
+import GradingContent from '@components/about/GradingContent';
+import { getGradingContent } from '@components/about/gradingContentData';
 
-const gradingContent = yaml.load(gradingYaml);
-const gradingTiers = yaml.load(gradingTiersYaml).tiers;
+const FullPageLink = styled(Link)`
+  display: inline-block;
+  margin-top: 1.25rem;
+  color: var(--font-color-1);
+  text-decoration: underline;
 
-function Paragraphs({ text }) {
-  if (!text) return null;
-
-  const paragraphs = text
-    .split(/\n\s*\n/)
-    .map((s) => s.trim().replace(/\n/g, ' '))
-    .filter(Boolean);
-
-  return (
-    <>
-      {paragraphs.map((para, index) => (
-        <p key={index}>{para}</p>
-      ))}
-    </>
-  );
-}
+  &:hover {
+    color: var(--cinema-gold-dark);
+  }
+`;
 
 const GradingModal = ({ isOpen, onClose }) => {
-  const content = gradingContent.grading;
+  const content = getGradingContent();
 
   return (
     <Modal
@@ -34,35 +25,11 @@ const GradingModal = ({ isOpen, onClose }) => {
       title={content.title}
       subtitle={content.systemTitle}
     >
-      <Paragraphs text={content.intro} />
+      <GradingContent />
 
-      <StyledTable>
-        <thead>
-          <tr>
-            {content.table.headers.map((header, index) => (
-              <th key={index}>{header}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {gradingTiers.map((row, index) => (
-            <tr key={index}>
-              <td>{row.grade}</td>
-              <td>{row.tier}</td>
-              <td>{row.definition}</td>
-            </tr>
-          ))}
-        </tbody>
-      </StyledTable>
-
-      <Paragraphs text={content.notes} />
-
-      {(content.sections || []).map((section, index) => (
-        <div key={index}>
-          <h3>{section.title}</h3>
-          <Paragraphs text={section.body} />
-        </div>
-      ))}
+      <FullPageLink to="/grading" onClick={onClose}>
+        Read the full grading system
+      </FullPageLink>
     </Modal>
   );
 };

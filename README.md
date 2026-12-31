@@ -5,6 +5,23 @@
 
 **James Trapp Movie Articles** is a comprehensive platform for movie reviews, ratings, and film analysis. Users can browse detailed movie reviews, rate films, read in-depth articles about cinema, and discover new movies through an intuitive search interface.
 
+## Running locally
+
+From the repo root, in WSL or another bash environment:
+
+```bash
+./scripts/bootstrap.sh
+./scripts/start.sh
+```
+
+`bootstrap.sh` creates a local `.venv`, installs `requirements.txt` and `requirements-dev.txt`, installs frontend packages, and sets up pre-commit. `start.sh` then starts the Flask API on port 5555 and the Vite frontend on port 5173. Open [http://localhost:5173](http://localhost:5173). Press Ctrl+C to stop both servers.
+
+Other scripts:
+
+- `./scripts/start-api.sh` — Flask only
+- `./scripts/build-frontend.sh` — production frontend build
+- `./scripts/start-production.sh` — build the frontend and start Gunicorn
+
 ## Demo
 
 See this gif for an example of how the app works.
@@ -36,6 +53,14 @@ See this gif for an example of how the app works.
 - **State Management**: Uses React Context API to handle global application state.
 
 ## File Structure
+
+### Scripts
+
+- **`scripts/bootstrap.sh`** - Creates `.venv`, installs app and dev requirements, frontend packages, and pre-commit hooks.
+- **`scripts/start.sh`** - Starts the Flask API and Vite frontend for local development.
+- **`scripts/start-api.sh`** - Starts only the Flask API.
+- **`scripts/build-frontend.sh`** - Builds the React frontend for production.
+- **`scripts/start-production.sh`** - Builds the frontend and starts Gunicorn.
 
 ### Client (Frontend - React)
 

@@ -26,6 +26,7 @@ from movie_reviews.models import (  # noqa: E402
     CuratedListItem,
     Director,
     Movie,
+    Review,
     User,
 )
 
@@ -82,9 +83,18 @@ def sample_data(client):
     db.session.add(director)
     db.session.flush()
 
-    movie = _make_movie("Rear Window", 101, director.id)
-    db.session.add(movie)
+    published = _make_movie("Published Movie", 101, director.id)
+    unfinished = _make_movie("Unfinished Movie", 202, director.id)
+    db.session.add_all([published, unfinished])
     db.session.flush()
+
+    review = Review(
+        title="Published Review",
+        rating=6,
+        review_text="A complete published review.",
+        movie_id=published.id,
+        content_type="review",
+    )
 
     curated_list = CuratedList(
         title="Hitchcock in order",
@@ -98,7 +108,7 @@ def sample_data(client):
         CuratedListItem(
             list_id=curated_list.id,
             position=1,
-            movie_id=movie.id,
+            movie_id=published.id,
         )
     )
 
@@ -112,12 +122,16 @@ def sample_data(client):
     admin = _make_user("adminuser", "admin@example.com", is_admin=True)
     visitor = _make_user("visitor", "visitor@example.com")
     other = _make_user("otheruser", "other@example.com")
-    db.session.add_all([admin, visitor, other])
+    db.session.add_all([review, admin, visitor, other])
     db.session.commit()
 
     return {
         "director_id": director.id,
-        "movie_id": movie.id,
+        "movie_id": published.id,
+        "published_id": published.id,
+        "published_external_id": published.external_id,
+        "unfinished_id": unfinished.id,
+        "unfinished_external_id": unfinished.external_id,
         "list_id": curated_list.id,
         "other_list_id": other_list.id,
         "admin_id": admin.id,

@@ -1,4 +1,5 @@
 import { devDebug } from './utils/logger.js';
+import { getMovieRatingState } from './utils/movieRatingState.js';
 
 //****************************************************************************************************
 // JSON-server CRUD functionality
@@ -544,6 +545,7 @@ export {
   getLocalMovieRatings,
   getMovieRatingsByExternalIds,
   getMovieRatings,
+  getMovieRatingState,
   getMovieRatingsBulk,
   invalidateRatingsCache,
   getIdFromExternalId,
