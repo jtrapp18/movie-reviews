@@ -87,7 +87,7 @@ function formatDate(isoString) {
 
 const DEFAULT_ICON_COLOR = '#6b7280';
 
-function Comment({ comment, reviewId, onReplySuccess, onLikeUpdate }) {
+function Comment({ comment, reviewId, listId, onReplySuccess, onLikeUpdate }) {
   const { user } = useContext(UserContext);
   const [showReplyForm, setShowReplyForm] = useState(false);
   const [showReplies, setShowReplies] = useState(true);
@@ -108,7 +108,7 @@ function Comment({ comment, reviewId, onReplySuccess, onLikeUpdate }) {
       <Body>{comment.body}</Body>
       <Actions>
         <LikeButton
-          type="comment"
+          type={listId ? 'listComment' : 'comment'}
           id={comment.id}
           likeCount={likeCount}
           likedByMe={likedByMe}
@@ -131,6 +131,7 @@ function Comment({ comment, reviewId, onReplySuccess, onLikeUpdate }) {
       {isTopLevel && showReplyForm && (
         <CommentForm
           reviewId={reviewId}
+          listId={listId}
           parentCommentId={comment.id}
           onSuccess={(newComment) => {
             setShowReplyForm(false);
@@ -146,6 +147,7 @@ function Comment({ comment, reviewId, onReplySuccess, onLikeUpdate }) {
               key={reply.id}
               comment={reply}
               reviewId={reviewId}
+              listId={listId}
               onReplySuccess={onReplySuccess}
               onLikeUpdate={onLikeUpdate}
             />

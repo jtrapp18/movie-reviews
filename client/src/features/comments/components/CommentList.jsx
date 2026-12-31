@@ -79,23 +79,28 @@ function buildCommentTree(flatList) {
   return roots;
 }
 
-function CommentList({ reviewId }) {
+function CommentList({ reviewId, listId }) {
   const { user } = useContext(UserContext);
   const [flatComments, setFlatComments] = useState([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(null);
+  const targetType = listId ? 'list' : 'review';
+  const targetId = listId || reviewId;
+  const commentsUrl = listId
+    ? `/api/lists/${listId}/comments`
+    : `/api/reviews/${reviewId}/comments`;
 
   const fetchPage = useCallback(
     async (offset, append = false) => {
-      if (!reviewId) return;
+      if (!targetId) return;
       if (!append) setLoading(true);
       else setLoadingMore(true);
       setError(null);
       try {
         const res = await fetch(
-          `/api/reviews/${reviewId}/comments?limit=${COMMENT_PAGE_SIZE}&offset=${offset}`
+          `${commentsUrl}?limit=${COMMENT_PAGE_SIZE}&offset=${offset}`
         );
         if (!res.ok) {
           setError('Failed to load comments');
@@ -111,7 +116,7 @@ function CommentList({ reviewId }) {
           setFlatComments(nextFlat);
         }
         setTotal(nextTotal);
-        setCachedComments(reviewId, nextFlat, nextTotal);
+        setCachedComments(targetId, nextFlat, nextTotal, targetType);
       } catch (err) {
         console.error(err);
         setError('Failed to load comments');
@@ -120,7 +125,7 @@ function CommentList({ reviewId }) {
         setLoadingMore(false);
       }
     },
-    [reviewId]
+    [targetId, targetType, commentsUrl]
   );
 
   const handleNewComment = useCallback((rawComment) => {
@@ -147,8 +152,8 @@ function CommentList({ reviewId }) {
   };
 
   useEffect(() => {
-    if (!reviewId) return;
-    const cached = getCachedComments(reviewId);
+    if (!targetId) return;
+    const cached = getCachedComments(targetId, targetType);
     if (cached) {
       setFlatComments(cached.flatComments || []);
       setTotal(cached.total ?? 0);
@@ -158,18 +163,18 @@ function CommentList({ reviewId }) {
     } else {
       fetchPage(0, false);
     }
-  }, [reviewId, fetchPage]);
+  }, [targetId, targetType, fetchPage]);
 
   useEffect(() => {
-    if (!reviewId) return;
-    setCachedComments(reviewId, flatComments, total);
-  }, [reviewId, flatComments, total]);
+    if (!targetId) return;
+    setCachedComments(targetId, flatComments, total, targetType);
+  }, [targetId, targetType, flatComments, total]);
 
   const tree = buildCommentTree(flatComments);
   const topLevelLoaded = flatComments.filter((c) => c.parentCommentId == null).length;
   const hasMore = total > topLevelLoaded;
 
-  if (!reviewId) return null;
+  if (!targetId) return null;
 
   return (
     <Section>
@@ -198,13 +203,20 @@ function CommentList({ reviewId }) {
                   key={comment.id}
                   comment={comment}
                   reviewId={reviewId}
+                  listId={listId}
                   onReplySuccess={handleNewComment}
                 />
               ))}
             </>
           )}
           {!user && tree.length > 0 && <LoginPrompt>Log in to comment.</LoginPrompt>}
-          {user && <CommentForm reviewId={reviewId} onSuccess={handleNewComment} />}
+          {user && (
+            <CommentForm
+              reviewId={reviewId}
+              listId={listId}
+              onSuccess={handleNewComment}
+            />
+          )}
         </>
       )}
     </Section>

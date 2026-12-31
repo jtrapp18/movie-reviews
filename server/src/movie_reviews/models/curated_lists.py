@@ -48,6 +48,12 @@ class CuratedList(db.Model):
         cascade="all, delete-orphan",
         lazy="select",
     )
+    comments = db.relationship(
+        "ListComment",
+        back_populates="curated_list",
+        cascade="all, delete-orphan",
+        lazy="select",
+    )
 
     __table_args__ = (db.Index("ix_curated_lists_director_id", "director_id"),)
 

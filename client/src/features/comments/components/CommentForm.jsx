@@ -42,7 +42,16 @@ const ButtonRow = styled.div`
   align-items: center;
 `;
 
-function CommentForm({ reviewId, parentCommentId = null, onSuccess, onCancel }) {
+function CommentForm({
+  reviewId,
+  listId,
+  parentCommentId = null,
+  onSuccess,
+  onCancel,
+}) {
+  const commentsUrl = listId
+    ? `/api/lists/${listId}/comments`
+    : `/api/reviews/${reviewId}/comments`;
   const [body, setBody] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
@@ -59,7 +68,7 @@ function CommentForm({ reviewId, parentCommentId = null, onSuccess, onCancel }) 
     try {
       const payload = { body: trimmed };
       if (parentCommentId != null) payload.parent_comment_id = parentCommentId;
-      const res = await fetch(`/api/reviews/${reviewId}/comments`, {
+      const res = await fetch(commentsUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),

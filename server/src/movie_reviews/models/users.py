@@ -53,6 +53,18 @@ class User(db.Model, SerializerMixin):
         cascade="all, delete-orphan",
         lazy="select",
     )
+    list_comments = db.relationship(
+        "ListComment",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        lazy="select",
+    )
+    list_comment_likes = db.relationship(
+        "ListCommentLike",
+        back_populates="user",
+        cascade="all, delete-orphan",
+        lazy="select",
+    )
     notification_reads = db.relationship(
         "NotificationRead",
         back_populates="user",
@@ -66,6 +78,8 @@ class User(db.Model, SerializerMixin):
         "-comment_likes",
         "-review_likes",
         "-list_likes",
+        "-list_comments",
+        "-list_comment_likes",
         "-notification_reads",
     )
 

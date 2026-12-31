@@ -9,8 +9,13 @@ import listKind from '@features/lists/listKind';
 import SEOHead from '@components/sections/SEOHead';
 import { CoverHeader, LikeButton } from '@features/reviews';
 import EntityDetailState from '@components/layout/EntityDetailState';
-import { DetailContentCard, LikeBar } from '@components/layout/detailPageStyles';
+import {
+  DetailContentCard,
+  DetailBelowFold,
+  LikeBar,
+} from '@components/layout/detailPageStyles';
 import listCoverUrl from '@features/lists/listCoverUrl';
+import { CommentList } from '@features/comments';
 import { UserContext } from '@context/userProvider';
 
 const ListBody = styled.div`
@@ -121,6 +126,9 @@ function ListDetail() {
                 <ListItems list={list} />
               </ListBody>
             </DetailContentCard>
+            <DetailBelowFold>
+              <CommentList listId={list.id} />
+            </DetailBelowFold>
           </StyledContainer>
         </>
       )}

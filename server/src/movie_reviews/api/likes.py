@@ -7,6 +7,8 @@ from movie_reviews.config import db
 from movie_reviews.models import (
     CommentLike,
     CuratedList,
+    ListComment,
+    ListCommentLike,
     ListLike,
     Review,
     ReviewComment,
@@ -87,7 +89,35 @@ class ListLikeToggle(Resource):
         return {"liked": True, "like_count": count}, 200
 
 
+class ListCommentLikeToggle(Resource):
+    """POST to toggle like on a list comment. Requires session. Returns { liked, like_count }."""
+
+    def post(self, comment_id):
+        user_id = session.get("user_id")
+        if not user_id:
+            return {"error": "You must be logged in to like"}, 401
+        comment = ListComment.query.get(comment_id)
+        if not comment:
+            return {"error": "Comment not found"}, 404
+        existing = ListCommentLike.query.filter_by(
+            user_id=user_id, comment_id=comment_id
+        ).first()
+        if existing:
+            db.session.delete(existing)
+            db.session.commit()
+            count = ListCommentLike.query.filter_by(comment_id=comment_id).count()
+            return {"liked": False, "like_count": count}, 200
+        like = ListCommentLike(user_id=user_id, comment_id=comment_id)
+        db.session.add(like)
+        db.session.commit()
+        count = ListCommentLike.query.filter_by(comment_id=comment_id).count()
+        return {"liked": True, "like_count": count}, 200
+
+
 def register_routes(api_instance):
     api_instance.add_resource(CommentLikeToggle, "/api/comments/<int:comment_id>/like")
     api_instance.add_resource(ReviewLikeToggle, "/api/reviews/<int:review_id>/like")
     api_instance.add_resource(ListLikeToggle, "/api/lists/<int:list_id>/like")
+    api_instance.add_resource(
+        ListCommentLikeToggle, "/api/list-comments/<int:comment_id>/like"
+    )
