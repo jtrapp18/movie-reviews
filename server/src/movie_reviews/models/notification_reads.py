@@ -2,8 +2,8 @@
 Tracks which notification events a user has read. Events are derived from
 existing data (replies to my comments, likes on my comments/reviews); this
 table stores only read state. event_type is one of 'reply', 'comment_like',
-'review_like'. event_id is the primary key of the source row (review_comments.id,
-comment_likes.id, or review_likes.id respectively).
+'review_like', 'list_reply', or 'list_comment_like'. event_id is the primary key
+of the source row.
 """
 
 from datetime import datetime
@@ -21,7 +21,7 @@ class NotificationRead(db.Model, SerializerMixin):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     event_type = Column(
         String(20), nullable=False
-    )  # 'reply' | 'comment_like' | 'review_like'
+    )  # 'reply' | 'comment_like' | 'review_like' | 'list_reply' | 'list_comment_like'
     event_id = Column(Integer, nullable=False)
     read_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
