@@ -12,6 +12,20 @@ const MetadataContainer = styled.div`
   gap: 4px;
 `;
 
+const InProgressBadge = styled.div`
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 2;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.72);
+  color: #f8f9fa;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+`;
+
 const CardPrimaryLine = styled.div`
   font-size: clamp(0.66rem, 1.65vw, 0.74rem);
   font-weight: 500;
@@ -35,6 +49,7 @@ function MovieCard({
   movie,
   rating = null,
   hasReview = false,
+  isPersisted = false,
   clickable = true,
   size = 'default',
   fillGridCell = false,
@@ -64,6 +79,11 @@ function MovieCard({
       return;
     }
 
+    if (isAdmin && isPersisted) {
+      navigate(`/movies/${movie.id}`);
+      return;
+    }
+
     if (!isAdmin) {
       alert(`No reviews available for "${title}".`);
       return;
@@ -72,6 +92,9 @@ function MovieCard({
     const confirmed = window.confirm(`Do you want to add a review for "${title}"?`);
     if (confirmed) {
       const newId = await addItem({ ...movie });
+      if (!newId) {
+        return;
+      }
       navigate(`/movies/${newId}`);
     }
   };
@@ -90,6 +113,10 @@ function MovieCard({
       style={cardStyle}
     >
       <img src={coverPhoto} alt={`${title} poster`} />
+
+      {isAdmin && isPersisted && !hasReview ? (
+        <InProgressBadge>In progress</InProgressBadge>
+      ) : null}
 
       {directorName ? <CardDate>{directorName}</CardDate> : null}
 

@@ -4,7 +4,7 @@ import { MovieCard } from '@features/movies';
 import MotionWrapper from '@styles/MotionWrapper';
 import Carousel from '@components/sections/Carousel';
 import Loading from '@components/ui/Loading';
-import { getMovieRatings } from '@helper';
+import { getMovieRatingState, getMovieRatings } from '@helper';
 
 function Movies({
   showMovies,
@@ -35,13 +35,8 @@ function Movies({
     <CardContainer>
       <Carousel noResultsMessage="No movies found" fullBleed={carouselFullBleed}>
         {showMovies.map((movie, index) => {
-          const movieData = movie.externalId
-            ? ratingsMap[movie.externalId]
-            : ratingsMap[movie.id];
-          const rating = movieData?.rating ?? null;
-          const hasReview = Boolean(movieData);
-          const localId = movieData?.local_id;
-          const movieWithCorrectId = localId ? { ...movie, id: localId } : movie;
+          const { rating, hasReview, isPersisted, movieWithCorrectId } =
+            getMovieRatingState(movie, ratingsMap);
 
           return (
             <MotionWrapper key={movie.title} index={index}>
@@ -57,6 +52,7 @@ function Movies({
                   movie={movieWithCorrectId}
                   rating={rating}
                   hasReview={hasReview}
+                  isPersisted={isPersisted}
                   size={cardSize}
                 />
               </div>
