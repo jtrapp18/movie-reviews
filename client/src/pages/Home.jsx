@@ -131,6 +131,12 @@ const RecentPostsBlock = styled.div`
     margin: 0 0 0.5rem;
     text-align: center;
   }
+
+  @media (max-width: 768px) {
+    h3 {
+      font-size: 1rem;
+    }
+  }
 `;
 
 /** Full-width band under the split — carousels align to same max-width column */
