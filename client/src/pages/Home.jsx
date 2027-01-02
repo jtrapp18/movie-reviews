@@ -7,7 +7,8 @@ import { Directors } from '@features/directors';
 import ListCard from '@features/lists/components/ListCard';
 import Section from '@components/layout/Section';
 import MotionWrapper from '@styles/MotionWrapper';
-import { CONTAINER_MAX_WIDTH } from '@styles';
+import Carousel from '@components/sections/Carousel';
+import { CardContainer, CONTAINER_MAX_WIDTH } from '@styles';
 import { SearchResultsHeader, SearchPageFrame } from '@features/movies';
 import Loading from '@components/ui/Loading';
 import { useOutletContext } from 'react-router-dom';
@@ -103,13 +104,9 @@ const HomeMainColumn = styled.div`
   box-sizing: border-box;
 `;
 
-const HomeListsGrid = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 1rem;
-  width: 100%;
-  padding: 0 20px 8px;
-  box-sizing: border-box;
+const HomeListSlide = styled.div`
+  width: 300px;
+  height: 100%;
 `;
 
 const RecentPostsBlock = styled.div`
@@ -350,11 +347,15 @@ export default function Home() {
                   {showLists == null ? (
                     <Loading text="Loading lists" compact={true} />
                   ) : showLists.length > 0 ? (
-                    <HomeListsGrid>
-                      {showLists.map((list) => (
-                        <ListCard key={list.id} list={list} />
-                      ))}
-                    </HomeListsGrid>
+                    <CardContainer>
+                      <Carousel noResultsMessage="No lists found">
+                        {showLists.map((list) => (
+                          <HomeListSlide key={list.id}>
+                            <ListCard list={list} />
+                          </HomeListSlide>
+                        ))}
+                      </Carousel>
+                    </CardContainer>
                   ) : (
                     <p>{searchQuery ? 'No lists found.' : 'No lists yet.'}</p>
                   )}
