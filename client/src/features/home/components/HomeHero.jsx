@@ -194,6 +194,10 @@ function HomeHero({ onPrimary = false }) {
             <CategoryLink to="/directors" title="Browse film directors">
               Directors
             </CategoryLink>
+            {' · '}
+            <CategoryLink to="/lists" title="Browse curated lists">
+              Lists
+            </CategoryLink>
           </Categories>
         }
         showDivider

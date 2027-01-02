@@ -34,6 +34,16 @@ const SectionContainer = styled.div`
   margin-bottom: 20px;
 `;
 
+const SectionSubtitle = styled.h3`
+  width: 100%;
+  margin: 0;
+  text-align: center;
+
+  @media (max-width: 768px) {
+    font-size: 1rem;
+  }
+`;
+
 const Section = ({
   title,
   /** When set, section title is a client route link (e.g. home carousel headers) */
@@ -62,9 +72,9 @@ const Section = ({
       ) : null}
       {subtitle && (
         <MotionWrapper index={2}>
-          <h3>
+          <SectionSubtitle>
             <i>{subtitle}</i>
-          </h3>
+          </SectionSubtitle>
         </MotionWrapper>
       )}
       {showSearch && (

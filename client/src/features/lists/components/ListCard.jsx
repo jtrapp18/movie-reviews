@@ -5,11 +5,11 @@ import listKind from '../listKind';
 const FALLBACK_IMAGE = '/images/card-backdrop.jpeg';
 
 const Card = styled(Link)`
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+  display: grid;
+  grid-template-rows: 18% 18% 20% 32% 12%;
   width: 100%;
-  padding: 1rem;
+  height: 280px;
+  padding: 0.85rem 1rem 0.7rem;
   border-radius: 10px;
   background: ${({ $onPanel }) =>
     $onPanel ? 'var(--background)' : 'var(--background-secondary)'};
@@ -18,16 +18,27 @@ const Card = styled(Link)`
   color: inherit;
   text-decoration: none;
   box-sizing: border-box;
+  overflow: hidden;
 
   &:hover {
     background: var(--background-tertiary);
   }
 `;
 
+const HeaderSlot = styled.div`
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+`;
+
 const DirectorRow = styled.div`
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  min-width: 0;
+  width: 100%;
 `;
 
 const DirectorPhoto = styled.img`
@@ -54,28 +65,46 @@ const Eyebrow = styled.span`
 const DirectorName = styled.span`
   font-weight: 700;
   color: var(--font-color-1);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const Title = styled.h2`
   margin: 0;
+  min-height: 0;
   font-size: 1.15rem;
+  line-height: 1.25;
   color: var(--font-color-1);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 `;
 
 const Description = styled.p`
   margin: 0;
+  min-height: 0;
   color: var(--font-color-2);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 `;
 
 const ThumbRow = styled.div`
   display: flex;
+  align-items: center;
   gap: 0.4rem;
+  min-height: 0;
   overflow: hidden;
 `;
 
 const Thumb = styled.img`
   width: 3.4rem;
-  height: 5.1rem;
+  height: min(5.1rem, 100%);
   object-fit: cover;
   border-radius: 4px;
   flex: 0 0 auto;
@@ -83,6 +112,9 @@ const Thumb = styled.img`
 `;
 
 const Count = styled.span`
+  display: flex;
+  align-items: flex-end;
+  min-height: 0;
   font-size: 0.85rem;
   color: var(--font-color-2);
 `;
@@ -100,28 +132,28 @@ function ListCard({ list, hideDirector = false, onPanel = false }) {
 
   return (
     <Card to={`/lists/${list.id}`} $onPanel={onPanel}>
-      {showDirector ? (
-        <DirectorRow>
-          <DirectorPhoto src={director.coverPhoto || FALLBACK_IMAGE} alt="" />
-          <DirectorLabel>
-            <Eyebrow>For</Eyebrow>
-            <DirectorName>{director.name}</DirectorName>
-          </DirectorLabel>
-        </DirectorRow>
-      ) : (
-        <Eyebrow>{kind === 'directors' ? 'Directors' : 'Movies'}</Eyebrow>
-      )}
+      <HeaderSlot>
+        {showDirector ? (
+          <DirectorRow>
+            <DirectorPhoto src={director.coverPhoto || FALLBACK_IMAGE} alt="" />
+            <DirectorLabel>
+              <Eyebrow>For</Eyebrow>
+              <DirectorName>{director.name}</DirectorName>
+            </DirectorLabel>
+          </DirectorRow>
+        ) : (
+          <Eyebrow>{kind === 'directors' ? 'Directors' : 'Movies'}</Eyebrow>
+        )}
+      </HeaderSlot>
 
       <Title>{list.title}</Title>
-      {list.description ? <Description>{list.description}</Description> : null}
+      <Description>{list.description || ''}</Description>
 
-      {thumbs.length > 0 ? (
-        <ThumbRow>
-          {thumbs.map((item) => (
-            <Thumb key={item.id} src={itemImage(item)} alt="" />
-          ))}
-        </ThumbRow>
-      ) : null}
+      <ThumbRow>
+        {thumbs.map((item) => (
+          <Thumb key={item.id} src={itemImage(item)} alt="" />
+        ))}
+      </ThumbRow>
 
       <Count>
         {items.length} {items.length === 1 ? 'item' : 'items'}

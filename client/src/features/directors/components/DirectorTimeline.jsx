@@ -3,6 +3,9 @@ import styled from 'styled-components';
 import { MovieCard } from '@features/movies';
 import { getMovieRatingState, getMovieRatings } from '@helper';
 
+/** Stack only when a 200px poster would leave too little room for the synopsis. */
+const PHONE_LAYOUT = '599px';
+
 const TimelineContainer = styled.div`
   position: relative;
   width: 100%;
@@ -20,7 +23,7 @@ const TimelineContainer = styled.div`
     background: var(--border-subtle, rgba(0, 0, 0, 0.08));
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: ${PHONE_LAYOUT}) {
     &::before {
       left: 22px;
     }
@@ -33,8 +36,9 @@ const TimelineItem = styled.div`
   gap: 16px;
   align-items: center;
 
-  @media (max-width: 768px) {
+  @media (max-width: ${PHONE_LAYOUT}) {
     grid-template-columns: 44px minmax(0, 1fr);
+    align-items: start;
   }
 `;
 
@@ -48,6 +52,10 @@ const YearColumn = styled.div`
   color: var(--font-color-3);
   position: relative;
   z-index: 1;
+
+  @media (max-width: ${PHONE_LAYOUT}) {
+    padding-top: 2px;
+  }
 `;
 
 const YearDot = styled.div`
@@ -60,15 +68,12 @@ const YearDot = styled.div`
 
 const ContentColumn = styled.div`
   display: flex;
+  flex-direction: row;
   gap: 16px;
   align-items: flex-start;
 
-  @media (max-width: 768px) {
+  @media (max-width: ${PHONE_LAYOUT}) {
     flex-direction: column;
-  }
-
-  & > *:first-child {
-    flex-shrink: 0;
   }
 `;
 
@@ -77,6 +82,8 @@ const MovieInfo = styled.div`
   flex-direction: column;
   justify-content: center;
   gap: 4px;
+  min-width: 0;
+  flex: 1;
   font-size: 0.95rem;
   color: var(--font-color-2);
 `;
@@ -85,6 +92,22 @@ const MovieTitle = styled.h3`
   margin: 0;
   font-size: 1rem;
   color: var(--font-color-1);
+`;
+
+const PosterFrame = styled.div`
+  flex-shrink: 0;
+  order: -1;
+
+  @media (max-width: ${PHONE_LAYOUT}) {
+    order: 0;
+    width: 100%;
+
+    article {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 200 / 280;
+    }
+  }
 `;
 
 function DirectorTimeline({ movies }) {
@@ -131,16 +154,18 @@ function DirectorTimeline({ movies }) {
               <span>{year}</span>
             </YearColumn>
             <ContentColumn>
-              <MovieCard
-                movie={movieWithCorrectId}
-                rating={rating}
-                hasReview={hasReview}
-                isPersisted={isPersisted}
-              />
               <MovieInfo>
                 <MovieTitle>{movie.title}</MovieTitle>
                 <p style={{ margin: 0 }}>{overview}</p>
               </MovieInfo>
+              <PosterFrame>
+                <MovieCard
+                  movie={movieWithCorrectId}
+                  rating={rating}
+                  hasReview={hasReview}
+                  isPersisted={isPersisted}
+                />
+              </PosterFrame>
             </ContentColumn>
           </TimelineItem>
         );
