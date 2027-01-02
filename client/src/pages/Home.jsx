@@ -106,7 +106,7 @@ const HomeMainColumn = styled.div`
 
 const HomeListSlide = styled.div`
   width: 300px;
-  height: 100%;
+  height: 280px;
 `;
 
 const RecentPostsBlock = styled.div`
