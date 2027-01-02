@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { useNavigate, useOutletContext } from 'react-router-dom';
 import { MediaCard, CardContent, CardOverlay, CardDate } from '@styles/cards';
 import { useAdmin } from '@hooks/useAdmin';
 import useCrudStateDB from '@hooks/useCrudStateDB';
 import { RatingOverlay } from '@features/reviews';
 import { prefetchEntity } from '@features/cache/prefetchEntity';
+import { useToast } from '@context/toastContext';
+import ConfirmModal from '@components/feedback/ConfirmModal';
 import styled from 'styled-components';
 
 const MetadataContainer = styled.div`
@@ -67,8 +70,11 @@ function MovieCard({
   const { setMovies } = useOutletContext();
   const { isAdmin } = useAdmin();
   const { addItem } = useCrudStateDB(setMovies, 'movies');
+  const { showToast } = useToast();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
 
-  const handleClick = async () => {
+  const handleClick = () => {
     if (typeof onMovieClick === 'function') {
       onMovieClick(movie);
       return;
@@ -85,59 +91,80 @@ function MovieCard({
     }
 
     if (!isAdmin) {
-      alert(`No reviews available for "${title}".`);
+      showToast(`No reviews available for "${title}".`);
       return;
     }
 
-    const confirmed = window.confirm(`Do you want to add a review for "${title}"?`);
-    if (confirmed) {
+    setConfirmOpen(true);
+  };
+
+  const handleConfirmCreate = async () => {
+    setCreating(true);
+    try {
       const newId = await addItem({ ...movie });
       if (!newId) {
+        showToast(`Could not start a review for "${title}".`);
         return;
       }
+      setConfirmOpen(false);
       navigate(`/movies/${newId}`);
+    } finally {
+      setCreating(false);
     }
   };
 
   const cardStyle = size === 'small' ? { zoom: 0.7 } : undefined;
 
   return (
-    <MediaCard
-      $fillGridCell={fillGridCell}
-      onClick={clickable ? handleClick : undefined}
-      onMouseEnter={() => {
-        if (movie?.id != null) {
-          prefetchEntity('movieReview', 'movies', movie.id);
-        }
-      }}
-      style={cardStyle}
-    >
-      <img src={coverPhoto} alt={`${title} poster`} />
+    <>
+      <MediaCard
+        $fillGridCell={fillGridCell}
+        onClick={clickable ? handleClick : undefined}
+        onMouseEnter={() => {
+          if (movie?.id != null) {
+            prefetchEntity('movieReview', 'movies', movie.id);
+          }
+        }}
+        style={cardStyle}
+      >
+        <img src={coverPhoto} alt={`${title} poster`} />
 
-      {isAdmin && isPersisted && !hasReview ? (
-        <InProgressBadge>In progress</InProgressBadge>
-      ) : null}
+        {isAdmin && isPersisted && !hasReview ? (
+          <InProgressBadge>In progress</InProgressBadge>
+        ) : null}
 
-      {directorName ? <CardDate>{directorName}</CardDate> : null}
+        {directorName ? <CardDate>{directorName}</CardDate> : null}
 
-      <CardContent>
-        {/* Title intentionally hidden for this card style */}
-        <CardPrimaryLine $isTitle>{titleWithYear}</CardPrimaryLine>
-        {rating ? <RatingOverlay rating={rating} /> : null}
-      </CardContent>
+        <CardContent>
+          {/* Title intentionally hidden for this card style */}
+          <CardPrimaryLine $isTitle>{titleWithYear}</CardPrimaryLine>
+          {rating ? <RatingOverlay rating={rating} /> : null}
+        </CardContent>
 
-      <CardOverlay>
-        <MetadataContainer>
-          <p>
-            <b>Original Title:</b> {originalTitle}
-          </p>
-          <p>
-            <b>Original Language:</b> {originalLanguage}
-          </p>
-        </MetadataContainer>
-        <p>{overview || 'No overview available'}</p>
-      </CardOverlay>
-    </MediaCard>
+        <CardOverlay>
+          <MetadataContainer>
+            <p>
+              <b>Original Title:</b> {originalTitle}
+            </p>
+            <p>
+              <b>Original Language:</b> {originalLanguage}
+            </p>
+          </MetadataContainer>
+          <p>{overview || 'No overview available'}</p>
+        </CardOverlay>
+      </MediaCard>
+      <ConfirmModal
+        isOpen={confirmOpen}
+        onClose={() => {
+          if (!creating) setConfirmOpen(false);
+        }}
+        onConfirm={handleConfirmCreate}
+        title="Add a review"
+        message={`Do you want to add a review for "${title}"?`}
+        confirmLabel="Add review"
+        confirming={creating}
+      />
+    </>
   );
 }
 

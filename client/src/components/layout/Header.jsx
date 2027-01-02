@@ -1,4 +1,4 @@
-import { useContext } from 'react';
+import { useContext, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import NavBar from './NavBar';
 import MobileNavBar from './MobileNavBar';
@@ -98,10 +98,11 @@ const titleContent = (
 
 const Header = () => {
   const { isMobile, isTablet } = useContext(WindowWidthContext);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   useContext(UserContext);
 
   return (
-    <Headroom style={{ zIndex: 900 }}>
+    <Headroom pin={mobileMenuOpen} style={{ zIndex: mobileMenuOpen ? 10050 : 900 }}>
       <StyledHeader>
         <LeftSection>
           {!isTablet && <Logo />}
@@ -113,7 +114,13 @@ const Header = () => {
             <HeaderTitle>{titleContent}</HeaderTitle>
           )}
         </LeftSection>
-        <RightSection>{isMobile ? <MobileNavBar /> : <NavBar />}</RightSection>
+        <RightSection>
+          {isMobile ? (
+            <MobileNavBar isOpen={mobileMenuOpen} onOpenChange={setMobileMenuOpen} />
+          ) : (
+            <NavBar />
+          )}
+        </RightSection>
       </StyledHeader>
     </Headroom>
   );
