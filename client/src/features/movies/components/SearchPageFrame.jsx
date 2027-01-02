@@ -268,6 +268,7 @@ const HeroBandFooter = styled.div`
   width: 100%;
   box-sizing: border-box;
   background: #070d18;
+  padding: 0 0 1.15rem;
   z-index: 4;
 
   ${({ $pinned, $top }) =>
